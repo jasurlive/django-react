@@ -42,7 +42,9 @@ export async function api<T = unknown>(path: string, { body, headers, ...options
   }
 
   if (!res.ok) {
-    const message = (data as { message?: string })?.message ?? `HTTP ${res.status}`
+    // DRF sends {"detail": "..."} for most errors; our own views may send {"message": "..."}
+    const body = data as { message?: string; detail?: string } | null
+    const message = body?.detail ?? body?.message ?? `HTTP ${res.status}`
     throw new ApiError(res.status, message, data)
   }
 

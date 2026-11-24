@@ -1,32 +1,46 @@
 import "../css/home.css";
 import Header from "../components/Header";
-import { useGetDemo, type DemoUser } from "../hooks/GET/useGetDemo";
+import { useGetDashboard } from "../hooks/GET/useGetDashboard";
+import { useGetUsers } from "../hooks/GET/useGetUsers";
+import { formatAmount } from "../lib/format";
 
-// demo data from jsonplaceholder, so the template works without the backend
-// to use your Django API instead: swap useGetDemo for useGetUsers (hooks/GET/useGetUsers.ts)
+// live data from the Django API: /api/dashboard/ for the boxes, /api/users/ for the list
 export default function Home() {
-  const { data: users, loading, error } = useGetDemo<DemoUser[]>("/users");
+  const { data: dashboard } = useGetDashboard();
+  const { data: users, loading, error } = useGetUsers();
+
+  const boxes = [
+    { label: "Users", value: dashboard?.users },
+    { label: "Published posts", value: dashboard?.posts.published ?? (dashboard && 0) },
+    { label: "Reports total", value: dashboard && formatAmount(dashboard.reports_total) },
+    { label: "Unread feedback", value: dashboard?.unread_feedback },
+  ];
 
   return (
     <div className="home-container">
       <Header />
 
       <main className="home-content">
-        {/* empty boxes: replace with real widgets (stats, charts, lists) */}
         <div className="home-boxes">
-          {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="home-box" />
+          {boxes.map((b) => (
+            <div key={b.label} className="home-box">
+              <span className="home-box-label">{b.label}</span>
+              <span className="home-box-value">{b.value ?? "–"}</span>
+            </div>
           ))}
         </div>
 
         {loading && <p className="home-status">Loading users…</p>}
         {error && <p className="home-status home-error">Couldn't load users: {error}</p>}
+        {users?.length === 0 && <p className="home-status">No users yet. Run `python manage.py seed` in back/.</p>}
 
         <ul className="home-list">
           {users?.map((user) => (
             <li key={user.id} className="home-item">
-              <span className="home-name">{user.name}</span>
-              <span className="home-email">{user.email}</span>
+              <span className="home-name">
+                {user.firstname} {user.surname}
+              </span>
+              <span className="home-email">@{user.username}</span>
             </li>
           ))}
         </ul>

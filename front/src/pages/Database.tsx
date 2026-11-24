@@ -1,23 +1,21 @@
 import { useState } from "react";
-import { useGetDemo, type DemoTodo } from "../hooks/GET/useGetDemo";
+import { useGetPosts, type PostStatus } from "../hooks/GET/useGetPosts";
 import { EmptyState, ErrorState, Skeleton } from "../shared/States";
 
-// case: FILTER + PAGINATION. tabs narrow the list, pages split it; a filter can end up empty
-// demo data from jsonplaceholder, swap useGetDemo for a real hook
-const FILTERS = ["all", "open", "done"] as const;
+// case: FILTER + PAGINATION. tabs filter on the server (?status=), pages split the list here
+// data: GET /api/posts/  or  /api/posts/?status=draft|published
+const FILTERS = ["all", "draft", "published"] as const;
 type Filter = (typeof FILTERS)[number];
 const PAGE_SIZE = 10;
 
 export default function Database() {
-  const { data: todos, loading, error, retry } = useGetDemo<DemoTodo[]>("/todos?userId=1");
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(1);
+  const { data: posts, loading, error, retry } = useGetPosts(filter === "all" ? undefined : (filter as PostStatus));
 
-  const filtered = (todos ?? []).filter((t) =>
-    filter === "all" ? true : filter === "done" ? t.completed : !t.completed,
-  );
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const list = posts ?? [];
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const visible = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const pickFilter = (f: Filter) => {
     setFilter(f);
@@ -46,22 +44,28 @@ export default function Database() {
       {loading && <Skeleton rows={PAGE_SIZE} height="2.25rem" />}
       {error && <ErrorState message={error} onRetry={retry} />}
 
-      {todos && visible.length === 0 && (
-        <EmptyState title={`No ${filter} records`} text="Try another filter.">
-          <button type="button" className="page-button" onClick={() => pickFilter("all")}>
-            Show all
-          </button>
+      {!loading && posts && visible.length === 0 && (
+        <EmptyState
+          title={filter === "all" ? "No posts yet" : `No ${filter} posts`}
+          text={filter === "all" ? "Load the demo: python manage.py loaddata blog_demo" : "Try another filter."}
+        >
+          {filter !== "all" && (
+            <button type="button" className="page-button" onClick={() => pickFilter("all")}>
+              Show all
+            </button>
+          )}
         </EmptyState>
       )}
 
-      {visible.length > 0 && (
+      {!loading && visible.length > 0 && (
         <>
           <ul className="ui-list">
-            {visible.map((t) => (
-              <li key={t.id} className="ui-list-item">
-                <span className={`ui-dot ${t.completed ? "is-done" : ""}`} aria-hidden />
-                <span className="ui-grow">{t.title}</span>
-                <span className="ui-badge">{t.completed ? "done" : "open"}</span>
+            {visible.map((p) => (
+              <li key={p.id} className="ui-list-item">
+                <span className={`ui-dot ${p.status === "published" ? "is-done" : ""}`} aria-hidden />
+                <span className="ui-grow">{p.title}</span>
+                {p.author_name && <span className="ui-muted">@{p.author_name}</span>}
+                <span className="ui-badge">{p.status}</span>
               </li>
             ))}
           </ul>

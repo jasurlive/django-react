@@ -9,30 +9,40 @@ src/
 ├── components/         Layout, Header, ErrorBoundary
 ├── shared/             Menu (sidebar / mobile bar), States (loading/empty/error)
 ├── hooks/
-│   ├── GET/            data fetching hooks (useGetDemo = fake demo data)
+│   ├── GET/            data fetching hooks (useGet + one hook per endpoint)
 │   ├── POST/           data sending hooks
 │   └── LOCAL/          browser-only hooks (theme, shortcuts)
 ├── lib/api.ts          fetch wrapper (base URL, JSON, errors)
+├── lib/format.ts       amount/date display helpers
 ├── lib/trackVisit.ts   reports one visit per session to Django (Telegram alerts)
 └── css/                reset, page, ui (tables, cards, lists), menu, home
 ```
 
-## Demo pages
+## Example pages
 
-The stub pages show fake data from [jsonplaceholder](https://jsonplaceholder.typicode.com) through `hooks/GET/useGetDemo.ts`, so you can see how a page looks when it has data. Each page shows a different case:
+Every page reads the Django API (`back/apps/*`). Each one shows a different case:
 
-| Page | Case |
-| --- | --- |
-| Home | empty boxes + simple user list |
-| Users | table |
-| Reports | card grid |
-| Analytics | stat tiles + bar chart |
-| Database | filter tabs + pagination + empty filter |
-| Security | timeline feed, empty section, failing request with retry |
+| Page | Case | Endpoint |
+| --- | --- | --- |
+| Home | stat boxes + simple user list | `/api/dashboard/`, `/api/users/` |
+| Users | table | `/api/users/` |
+| Reports | card grid + server pagination | `/api/reports/?page=&page_size=` |
+| Analytics | stat tiles + bar chart | `/api/dashboard/`, `/api/feedback/stats/`, `/api/reports/` |
+| Database | filter tabs (server side) + pagination + empty filter | `/api/posts/?status=` |
+| Security | timeline feed, empty section, failing request with retry | `/api/posts/`, `/api/reports/`, `/api/sessions/` (not built yet, so it errors on purpose) |
 
-Every page also shows a loading skeleton and an error box (`shared/States.tsx`). To make a page real, swap `useGetDemo` for a hook built on `lib/api.ts` (like `useGetUsers`). When no page uses `useGetDemo` any more, delete it.
+Every page also shows a loading skeleton, an empty state and an error box (`shared/States.tsx`). A fresh database is mostly empty; fill it with demo data from `back/`:
+
+```bash
+python manage.py seed               # admin user
+python manage.py loaddata blog_demo # posts and tags
+```
+
+Reports and feedback have no fixture, so add some in the Django admin (`/admin/`).
 
 ## Run
+
+From the repo root, `./run-app.sh` starts the backend and this frontend together (and installs everything on first run). Frontend only:
 
 ```bash
 npm install
@@ -51,7 +61,7 @@ Needs Node 20.19+ or 22.12+.
 
 ## Connect to Django
 
-The template runs on demo data, so the backend isn't needed to try it. When you're ready, point it at Django:
+The pages need the backend running. The API URL comes from:
 
 `.env`
 
@@ -59,7 +69,7 @@ The template runs on demo data, so the backend isn't needed to try it. When you'
 VITE_API_URL=http://localhost:8000/api
 ```
 
-- Backend must be running (`python manage.py runserver`).
+- Backend must be running (`./run-app.sh` from the repo root, or `python manage.py runserver`).
 - Backend `.env` needs `CORS_ALLOWED_ORIGINS=http://localhost:1212`.
 - Paths end with a slash: `api.get('/users/')`, not `'/users'`.
 - Restart `npm run dev` after editing `.env`.
@@ -72,10 +82,10 @@ VITE_API_URL=http://localhost:8000/api
 import { useGetPosts } from "../hooks/GET/useGetPosts";
 
 export default function Posts() {
-  const { posts, loading, error } = useGetPosts();
+  const { data: posts, loading, error } = useGetPosts();
 
   if (loading) return <p className="page-text">Loading…</p>;
-  if (error) return <p className="page-text">{error}</p>;
+  if (error || !posts) return <p className="page-text">{error}</p>;
 
   return (
     <div className="page-container">
@@ -106,49 +116,25 @@ import Posts from '../pages/Posts'
 
 Item options: `mobile` shows it in the phone bar, `bottom` pins it to the bottom of the desktop sidebar, `flip` puts it in the phone bar's rotating slot. All `flip` items share that one slot: it rolls to the next one every 5s, holds while you're on one of them, and can be swiped up/down. The logic lives in `hooks/LOCAL/useFlipMenu.ts`, so adding a page to the slot is just `flip: true` (keep flip items next to each other in the list).
 
-Pages `Users`, `Analytics`, `Reports`, `Database`, `Security` show demo data (see above), `Settings` has the theme picker and fullscreen toggle, `Info` lists shortcuts, usage tips and the footer links. Replace them the same way. Delete the ones you don't need (file, route, menu item).
+Pages `Users`, `Analytics`, `Reports`, `Database`, `Security` are the examples above, `Settings` has the theme picker and fullscreen toggle, `Info` lists shortcuts, usage tips and the footer links. Replace them the same way. Delete the ones you don't need (file, route, menu item).
 
 ## Fetch data (GET hook)
 
-Copy `hooks/GET/useGetUsers.ts`, change the type and the path.
+`hooks/GET/useGet.ts` does the fetching (loading, error, retry, cancel on unmount). An endpoint hook just gives it a type and a path. Copy `hooks/GET/useGetUsers.ts`:
 
-`src/hooks/GET/useGetPosts.ts`
+`src/hooks/GET/useGetTags.ts`
 
 ```ts
-import { useEffect, useState } from 'react'
-import { api } from '../../lib/api'
+import { useGet } from './useGet'
 
-export type Post = {
-  id: number
-  title: string
-  body: string
-  created: string
-}
+export type Tag = { id: number; name: string }
 
-export function useGetPosts() {
-  const [posts, setPosts] = useState<Post[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    api
-      .get<Post[]>('/posts/', { signal: controller.signal })
-      .then(setPosts)
-      .catch((err: Error) => {
-        if (err.name !== 'AbortError') setError(err.message)
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-
-    return () => controller.abort()
-  }, [])
-
-  return { posts, loading, error }
+export function useGetTags() {
+  return useGet<Tag[]>('/tags/')
 }
 ```
+
+In a page: `const { data: tags, loading, error, retry } = useGetTags()`. `data` is `null` until it loads. Paginated DRF endpoints return `Paginated<T>` (`{ count, next, previous, results }`), see `useGetReports.ts`.
 
 ## Send data (POST hook)
 
