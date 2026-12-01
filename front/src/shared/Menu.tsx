@@ -15,9 +15,11 @@ import "../css/menu.css";
 import { useTheme } from "../hooks/LOCAL/useTheme";
 import { useShortcuts } from "../hooks/LOCAL/useShortcuts";
 import { useFlipMenu } from "../hooks/LOCAL/useFlipMenu";
+import { useLocale } from "../hooks/LOCAL/useLocale";
+import type { MessageKey } from "../locales";
 
 export type MenuItem = {
-  label: string;
+  label: MessageKey; // translated via locales/
   icon: ReactNode;
   href: string;
   mobile?: boolean; // shown in the phone bar
@@ -26,17 +28,18 @@ export type MenuItem = {
 };
 
 const ITEMS: MenuItem[] = [
-  { label: "Home", icon: <FiHome />, href: "/", mobile: true },
-  { label: "Users", icon: <FiUsers />, href: "/users", mobile: true },
-  { label: "Analytics", icon: <FiBarChart2 />, href: "/analytics", mobile: false },
-  { label: "Reports", icon: <FiFileText />, href: "/reports", mobile: true },
-  { label: "Database", icon: <FiDatabase />, href: "/database", flip: true },
-  { label: "Security", icon: <FiShield />, href: "/security", flip: true },
-  { label: "Settings", icon: <FiSettings />, href: "/settings", mobile: true, bottom: true },
+  { label: "menu.home", icon: <FiHome />, href: "/", mobile: true },
+  { label: "menu.users", icon: <FiUsers />, href: "/users", mobile: true },
+  { label: "menu.analytics", icon: <FiBarChart2 />, href: "/analytics", mobile: false },
+  { label: "menu.reports", icon: <FiFileText />, href: "/reports", mobile: true },
+  { label: "menu.database", icon: <FiDatabase />, href: "/database", flip: true },
+  { label: "menu.security", icon: <FiShield />, href: "/security", flip: true },
+  { label: "menu.settings", icon: <FiSettings />, href: "/settings", mobile: true, bottom: true },
 ];
 
 export default function Menu({ items = ITEMS }: { items?: MenuItem[] }) {
   const { toggleTheme } = useTheme();
+  const { t } = useLocale();
   const flip = useFlipMenu(items.filter((i) => i.flip).map((i) => i.href));
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem("menu-collapsed") !== "false"
@@ -58,8 +61,8 @@ export default function Menu({ items = ITEMS }: { items?: MenuItem[] }) {
         type="button"
         className="menu-toggle"
         onClick={toggleMenu}
-        aria-label="Toggle sidebar (`)"
-        title="Toggle sidebar (`)"
+        aria-label={t("menu.toggle")}
+        title={t("menu.toggle")}
       >
         {collapsed ? <FiChevronRight /> : <FiChevronLeft />}
       </button>
@@ -82,11 +85,11 @@ export default function Menu({ items = ITEMS }: { items?: MenuItem[] }) {
             to={item.href}
             end={item.href === "/"}
             className={className}
-            title={item.label}
+            title={t(item.label)}
             {...(item.flip && flip.bind(item.href))}
           >
             <span className="menu-icon">{item.icon}</span>
-            <span className="menu-label">{item.label}</span>
+            <span className="menu-label">{t(item.label)}</span>
           </NavLink>
         );
       })}

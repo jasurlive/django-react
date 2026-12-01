@@ -7,17 +7,6 @@ export const EXTRA_THEMES = ['linen', 'matte', 'sage', 'hygge', 'spruce', 'fjord
 
 export type Theme = (typeof BASE_THEMES)[number] | (typeof EXTRA_THEMES)[number]
 
-export const THEME_LABELS: Record<Theme, string> = {
-  light: 'Light',
-  dark: 'Dark',
-  linen: 'Linen',
-  matte: 'Matte',
-  sage: 'Sage',
-  hygge: 'Hygge',
-  spruce: 'Spruce',
-  fjord: 'Fjord',
-}
-
 export const EXTRA_THEMES_ENABLED = import.meta.env.VITE_ENABLE_EXTRA_THEMES !== 'false'
 
 export const THEMES: readonly Theme[] = EXTRA_THEMES_ENABLED

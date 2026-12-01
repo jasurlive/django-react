@@ -1,8 +1,9 @@
 /* ---------- theme tokens ---------- */
 /* set via <html data-theme="light|linen|matte|sage|dark|hygge|spruce|fjord"> (see lib/themes.ts, useTheme + index.html) */
+/* plain [data-theme] selectors (not :root only) so any element can preview a palette, e.g. the settings theme tiles */
 
 :root,
-:root[data-theme='light'] {
+[data-theme='light'] {
   /* birch: soft snowy white, light-wood surfaces, dusty blue accent */
   color-scheme: light;
   --bg: #f3f2ef;
@@ -20,7 +21,7 @@
   --shadow: 0 6px 20px rgba(52, 56, 60, 0.06);
 }
 
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   /* charcoal: neutral matte grey, soft grey accent */
   color-scheme: dark;
   --bg: #181818;
@@ -42,7 +43,7 @@
 /* turn off with VITE_ENABLE_EXTRA_THEMES=false */
 
 /* warm off-white, oak/taupe accent */
-:root[data-theme='linen'] {
+[data-theme='linen'] {
   color-scheme: light;
   --bg: #f4f1ec;
   --bg-elev: #fbfaf7;
@@ -60,7 +61,7 @@
 }
 
 /* matte: soft stone grey, low-glare, muted clay accent */
-:root[data-theme='matte'] {
+[data-theme='matte'] {
   color-scheme: light;
   --bg: #e8e6e3;
   --bg-elev: #f0eeeb;
@@ -78,7 +79,7 @@
 }
 
 /* sage: soft oat white, muted sage-green accent, like dried eucalyptus */
-:root[data-theme='sage'] {
+[data-theme='sage'] {
   color-scheme: light;
   --bg: #f1f1ec;
   --bg-elev: #f9f9f5;
@@ -96,7 +97,7 @@
 }
 
 /* hygge: scandinavian dark, matte slate walls, linen text, smoked-oak accent */
-:root[data-theme='hygge'] {
+[data-theme='hygge'] {
   color-scheme: dark;
   --bg: #1d2023;
   --bg-elev: #23272a;
@@ -114,7 +115,7 @@
 }
 
 /* spruce: nordic forest at dusk, deep pine-grey, soft moss accent */
-:root[data-theme='spruce'] {
+[data-theme='spruce'] {
   color-scheme: dark;
   --bg: #1a1f1d;
   --bg-elev: #202624;
@@ -132,7 +133,7 @@
 }
 
 /* fjord: nordic fjord at night, deep slate-blue water, misty blue accent */
-:root[data-theme='fjord'] {
+[data-theme='fjord'] {
   color-scheme: dark;
   --bg: #191e24;
   --bg-elev: #1f252c;
