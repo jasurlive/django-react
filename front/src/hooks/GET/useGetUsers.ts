@@ -1,6 +1,6 @@
 import { useGet } from './useGet'
 
-// GET /api/users/  (apps/users)
+// GET /api/users/?q=text  (apps/users)
 export type User = {
   id: number
   username: string
@@ -10,6 +10,6 @@ export type User = {
   is_manager: boolean
 }
 
-export function useGetUsers() {
-  return useGet<User[]>('/users/')
+export function useGetUsers(q = '') {
+  return useGet<User[]>(q ? `/users/?q=${encodeURIComponent(q)}` : '/users/')
 }

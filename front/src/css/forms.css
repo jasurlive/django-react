@@ -1,0 +1,320 @@
+/* inputs, buttons, toolbars and the modal used by the editable pages (blog, notes, users, gallery, resume) */
+
+/* ---------- buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg-elev);
+}
+
+.btn-danger {
+  color: var(--danger);
+}
+
+.btn-sm {
+  min-height: 32px;
+  padding: 0 0.65rem;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-danger:hover {
+    border-color: var(--danger);
+  }
+}
+
+.ui-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.ui-icon-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ui-icon-btn.is-danger {
+  color: var(--danger);
+}
+
+@media (hover: hover) {
+  .ui-icon-btn:hover {
+    background: var(--hover);
+    color: var(--text-strong);
+  }
+}
+
+.btn:focus-visible,
+.ui-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- fields ---------- */
+
+.ui-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ui-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.ui-field > span {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.ui-control {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming in on focus */
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+textarea.ui-control {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.ui-control:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ui-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.ui-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.ui-form-error {
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.ui-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.ui-hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* ---------- toolbar: search + filters + main action ---------- */
+
+.ui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.ui-toolbar .ui-search {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+.ui-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.ui-segmented button {
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ui-segmented button[aria-pressed='true'] {
+  background: var(--bg-elev);
+  color: var(--text-strong);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+}
+
+.ui-toolbar-end {
+  margin-left: auto;
+}
+
+.ui-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ui-search-box > svg {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.ui-search-box .ui-control {
+  padding-left: 2.2rem;
+}
+
+.ui-badge.is-muted {
+  background: var(--hover);
+  color: var(--muted);
+}
+
+/* ---------- modal (native <dialog>) ---------- */
+
+.ui-modal {
+  width: min(520px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.25);
+}
+
+.ui-modal::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.ui-modal-inner {
+  padding: 1rem 1.15rem 1.15rem;
+}
+
+.ui-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.ui-modal-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* phones: slide up from the bottom like a sheet, buttons full width */
+@media (max-width: 600px) {
+  .ui-modal {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ui-modal[open] {
+    animation: ui-sheet-up 0.22s ease-out;
+  }
+
+  .ui-form-actions .btn {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .ui-toolbar .ui-search {
+    max-width: none;
+  }
+}
+
+@keyframes ui-sheet-up {
+  from { transform: translateY(40%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-modal[open] { animation: none; }
+}

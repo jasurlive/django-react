@@ -1,107 +1,139 @@
-.home-container {
-  width: 100%;
-  padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
-}
+/* home overview: stat tiles that link to their pages + two short lists */
 
-.home-menu {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+.home {
+  max-width: 1120px;
 }
 
 .home-title {
-  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  font-size: 1.35rem;
+}
+
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.home-tile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "icon value" "label label";
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  color: var(--text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.home-tile:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .home-tile:hover {
+    border-color: var(--accent);
+  }
+}
+
+.home-tile-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+
+.home-tile-value {
+  grid-area: value;
+  justify-self: end;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-tile-label {
+  grid-area: label;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.home-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.25rem;
+}
+
+.home-list-title {
+  margin-bottom: 0.6rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--text-strong);
 }
 
-.home-toggle {
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  font-size: 0.875rem;
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.home-toggle:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.home-content {
-  padding-top: 1.25rem;
-}
-
-.home-status {
-  color: var(--muted);
-}
-
-.home-error {
-  color: var(--danger);
-}
-
 .home-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0.75rem;
-}
-
-.home-item {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0.75rem 1rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--bg-elev);
+  overflow: hidden;
 }
 
-.home-name,
-.home-email {
+.home-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.home-list a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.5rem 1rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .home-list a:hover {
+    background: var(--hover);
+  }
+}
+
+.home-item-title {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-name {
-  font-weight: 500;
-}
-
-.home-email {
+.home-empty {
+  padding: 0.85rem 1rem;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
 }
 
-/* stat boxes on the home screen (numbers from /api/dashboard/) */
-.home-boxes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-}
+@media (max-width: 600px) {
+  .home-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
 
-.home-box {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  flex: 1 1 180px;
-  min-height: 8rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-elev);
-}
+  .home-tile {
+    padding: 0.85rem;
+  }
 
-.home-box-label {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.home-box-value {
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: var(--text-strong);
+  .home-tile-value {
+    font-size: 1.35rem;
+  }
 }

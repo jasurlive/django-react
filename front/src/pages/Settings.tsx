@@ -9,10 +9,12 @@ import { THEME_ICONS } from "../shared/ThemeIcons";
 import "../css/settings.css";
 
 // how to use the app: keep in sync when you add shortcuts (see Menu.tsx) or features. texts live in locales/
+// 1–9: number keys open the sidebar items in order, 0 = Settings (Menu.tsx)
 const SHORTCUTS: { keys: string[]; action: MessageKey }[] = [
   { keys: ["Ctrl", "J"], action: "settings.shortcut.theme" },
   { keys: ["`"], action: "settings.shortcut.sidebar" },
   { keys: ["Esc"], action: "settings.shortcut.fullscreen" },
+  { keys: ["1–0"], action: "settings.shortcut.pages" },
 ];
 
 const TIPS: MessageKey[] = [

@@ -1,50 +1,75 @@
+import { Link } from "react-router";
+import { FiCheckSquare, FiEdit3, FiFileText, FiImage, FiUsers } from "react-icons/fi";
 import "../css/home.css";
-import Header from "../components/Header";
 import { useGetDashboard } from "../hooks/GET/useGetDashboard";
-import { useGetUsers } from "../hooks/GET/useGetUsers";
-import { formatAmount } from "../lib/format";
+import { useLocale } from "../hooks/LOCAL/useLocale";
+import { ErrorState, Skeleton } from "../shared/States";
 
-// live data from the Django API: /api/dashboard/ for the boxes, /api/users/ for the list
+// overview: counts from /api/dashboard/, each tile links to its page
 export default function Home() {
-  const { data: dashboard } = useGetDashboard();
-  const { data: users, loading, error } = useGetUsers();
+  const { t } = useLocale();
+  const { data, loading, error, retry } = useGetDashboard();
 
-  const boxes = [
-    { label: "Users", value: dashboard?.users },
-    { label: "Published posts", value: dashboard?.posts.published ?? (dashboard && 0) },
-    { label: "Reports total", value: dashboard && formatAmount(dashboard.reports_total) },
-    { label: "Unread feedback", value: dashboard?.unread_feedback },
+  const openNotes = data ? (data.notes.todo ?? 0) + (data.notes.doing ?? 0) : undefined;
+  const tiles = [
+    { to: "/blog", icon: <FiEdit3 />, label: t("home.posts"), value: data?.posts.published ?? (data && 0) },
+    { to: "/notes", icon: <FiCheckSquare />, label: t("home.openNotes"), value: openNotes },
+    { to: "/users", icon: <FiUsers />, label: t("home.users"), value: data?.users },
+    { to: "/gallery", icon: <FiImage />, label: t("home.uploads"), value: data?.uploads },
+    { to: "/resume", icon: <FiFileText />, label: t("home.resumes"), value: data?.resumes },
   ];
 
   return (
-    <div className="home-container">
-      <Header />
+    <div className="page-container home">
+      <h1 className="page-title home-title">{import.meta.env.VITE_APP_TITLE || t("menu.home")}</h1>
 
-      <main className="home-content">
-        <div className="home-boxes">
-          {boxes.map((b) => (
-            <div key={b.label} className="home-box">
-              <span className="home-box-label">{b.label}</span>
-              <span className="home-box-value">{b.value ?? "–"}</span>
-            </div>
-          ))}
+      {error && <ErrorState message={error} onRetry={retry} />}
+
+      <div className="home-tiles">
+        {tiles.map((tile) => (
+          <Link key={tile.to} to={tile.to} className="home-tile">
+            <span className="home-tile-icon">{tile.icon}</span>
+            <span className="home-tile-value">{tile.value ?? "–"}</span>
+            <span className="home-tile-label">{tile.label}</span>
+          </Link>
+        ))}
+      </div>
+
+      {loading && !data && <Skeleton rows={4} height="2.5rem" />}
+
+      {data && (
+        <div className="home-lists">
+          <section>
+            <h2 className="home-list-title">{t("home.latestPosts")}</h2>
+            <ul className="home-list">
+              {data.latest_posts.length === 0 && <li className="home-empty">{t("common.empty")}</li>}
+              {data.latest_posts.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/blog/${p.id}`}>
+                    <span className="home-item-title">{p.title}</span>
+                    <span className="ui-badge">{t(p.status === "published" ? "blog.published" : "blog.draft")}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="home-list-title">{t("home.openNotes")}</h2>
+            <ul className="home-list">
+              {data.open_notes.length === 0 && <li className="home-empty">{t("common.empty")}</li>}
+              {data.open_notes.map((n) => (
+                <li key={n.id}>
+                  <Link to="/notes">
+                    <span className="home-item-title">{n.title}</span>
+                    <span className="ui-badge">{t(n.status === "doing" ? "notes.doing" : "notes.todo")}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
-
-        {loading && <p className="home-status">Loading users…</p>}
-        {error && <p className="home-status home-error">Couldn't load users: {error}</p>}
-        {users?.length === 0 && <p className="home-status">No users yet. Run `python manage.py seed` in back/.</p>}
-
-        <ul className="home-list">
-          {users?.map((user) => (
-            <li key={user.id} className="home-item">
-              <span className="home-name">
-                {user.firstname} {user.surname}
-              </span>
-              <span className="home-email">@{user.username}</span>
-            </li>
-          ))}
-        </ul>
-      </main>
+      )}
     </div>
   );
 }
