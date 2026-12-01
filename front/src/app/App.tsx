@@ -3,13 +3,15 @@ import '../css/reset.css'
 import '../css/theme.css'
 import '../css/page.css'
 import '../css/ui.css'
+import '../css/forms.css'
 import Layout from '../components/Layout'
 import Home from '../pages/Home'
 import Users from '../pages/Users'
-import Analytics from '../pages/Analytics'
-import Reports from '../pages/Reports'
-import Database from '../pages/Database'
-import Security from '../pages/Security'
+import Blog from '../pages/blog/Blog'
+import BlogPost from '../pages/blog/BlogPost'
+import Notes from '../pages/Notes'
+import Gallery from '../pages/Gallery'
+import Resume from '../pages/Resume'
 import Settings from '../pages/Settings'
 import NotFound from '../pages/NotFound'
 
@@ -20,11 +22,12 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
+          <Route path="blog" element={<Blog />} />
+          <Route path="blog/:id" element={<BlogPost />} />
+          <Route path="notes" element={<Notes />} />
           <Route path="users" element={<Users />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="database" element={<Database />} />
-          <Route path="security" element={<Security />} />
+          <Route path="gallery" element={<Gallery />} />
+          <Route path="resume" element={<Resume />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Route>

@@ -35,6 +35,9 @@ INSTALLED_APPS = [
     "apps.feedback",  # function views, validation, rate limiting
     "apps.dashboard",  # no models: aggregates numbers from the others
     "apps.visitors",  # custom permission, polled by the Telegram bot
+    "apps.notes",  # simple CRUD board (todo / doing / done)
+    "apps.gallery",  # file uploads (multipart), files in MEDIA_ROOT
+    "apps.resumes",  # JSON fields + a PDF download (reportlab)
 ]
 
 MIDDLEWARE = [
@@ -102,4 +105,9 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+
+# uploaded files (apps/gallery). served by Django only when DEBUG=True, use a web server or object storage in production
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+DATA_UPLOAD_MAX_MEMORY_SIZE = 11 * 1024 * 1024  # a bit above the 10 MB per-file limit
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

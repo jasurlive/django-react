@@ -1,5 +1,5 @@
 # CASE: a ViewSet with filtering, query optimisation and custom actions
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -18,9 +18,12 @@ class PostViewSet(viewsets.ModelViewSet):
             .annotate(comment_count=Count("comments"))
         )
 
-        # filters from the URL: /api/posts/?status=published&tag=django
+        # filters from the URL: /api/posts/?status=published&tag=django&q=hello
         status_ = self.request.query_params.get("status")
         tag = self.request.query_params.get("tag")
+        q = self.request.query_params.get("q", "").strip()
+        if q:
+            posts = posts.filter(Q(title__icontains=q) | Q(body__icontains=q))
         if status_:
             posts = posts.filter(status=status_)
         if tag:

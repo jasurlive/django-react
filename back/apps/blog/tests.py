@@ -34,3 +34,13 @@ class PostApiTests(APITestCase):
         res = self.client.post(f"/api/posts/{self.post.id}/comments/", {"name": "Ann"})
         self.assertEqual(res.status_code, 400)
         self.assertIn("body", res.data)
+
+    def test_create_with_new_tags(self):
+        res = self.client.post("/api/posts/", {"title": "T", "body": "B", "tags": ["React", " django ", "react"]}, format="json")
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(sorted(res.data["tags"]), ["django", "react"])  # created, lowercased, deduped
+        self.assertTrue(Tag.objects.filter(name="react").exists())
+
+    def test_search(self):
+        self.assertEqual(len(self.client.get("/api/posts/?q=first").data), 1)
+        self.assertEqual(len(self.client.get("/api/posts/?q=zzz").data), 0)

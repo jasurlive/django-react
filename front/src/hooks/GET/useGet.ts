@@ -29,8 +29,15 @@ export function useGet<T>(path: string) {
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
   const loading = result.key !== key
+  // on retry (same path) keep showing the old data until the new one arrives, so lists don't flash
+  const sameData = result.key.startsWith(`${path}#`)
 
-  return { data: loading ? null : result.data, loading, error: loading ? null : result.error, retry }
+  return {
+    data: loading && !sameData ? null : result.data,
+    loading,
+    error: loading ? null : result.error,
+    retry,
+  }
 }
 
 // DRF's PageNumberPagination wraps lists like this (used by /api/reports/)

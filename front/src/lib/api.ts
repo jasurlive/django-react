@@ -21,15 +21,17 @@ export async function api<T = unknown>(path: string, { body, headers, ...options
   if (!baseUrl) throw new ApiError(0, 'VITE_API_URL is not set (copy .env.example to .env and restart npm run dev)')
 
   const token = localStorage.getItem('token')
+  // FormData (file uploads) goes as-is: the browser sets the multipart Content-Type + boundary
+  const isForm = body instanceof FormData
 
   const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: {
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
       ...headers,
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
   })
 
   // some endpoints return nothing (204) or plain text
@@ -50,6 +52,20 @@ export async function api<T = unknown>(path: string, { body, headers, ...options
 
   return data as T
 }
+
+// DRF validation errors come as {"field": ["msg"]}; turn them into one readable line
+export function errorText(err: unknown): string {
+  if (err instanceof ApiError && err.data && typeof err.data === 'object') {
+    const parts = Object.entries(err.data as Record<string, unknown>).map(([field, msgs]) => {
+      const msg = Array.isArray(msgs) ? msgs.join(' ') : String(msgs)
+      return field === 'detail' || field === 'non_field_errors' ? msg : `${field}: ${msg}`
+    })
+    if (parts.length) return parts.join(' · ')
+  }
+  return err instanceof Error ? err.message : String(err)
+}
+
+export const apiUrl = (path: string) => `${import.meta.env.VITE_API_URL}${path}`
 
 // shortcuts
 api.get = <T>(path: string, options?: Options) => api<T>(path, { ...options, method: 'GET' })
