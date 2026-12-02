@@ -18,7 +18,8 @@ Django REST backend + React/Vite frontend.
 ```
 back/            Django project
   config/           settings, root urls
-  apps/<name>/      one folder per Django app (users, blog, reports, feedback, dashboard, visitors)
+  apps/<name>/      one folder per Django app (users, blog, notes, gallery, resumes, reports, ...)
+                    + optional template apps: accounts, shop, bookings, activity, siteconfig, newsletter
 front/           React + TypeScript + Vite
 bot/             Telegram bot (python-telegram-bot) + visitor alerts
 ```
@@ -36,9 +37,11 @@ python manage.py loaddata blog_demo                  # optional: demo blog posts
 python manage.py runserver                           # http://localhost:8000
 ```
 
-API: `/api/users/`, `/api/posts/`, `/api/tags/`, `/api/reports/`, `/api/feedback/`, `/api/dashboard/`, `/api/visits/` · Admin: `/admin/`
+API: `/api/users/`, `/api/posts/`, `/api/tags/`, `/api/notes/`, `/api/uploads/`, `/api/resumes/`, `/api/reports/`, `/api/feedback/`, `/api/dashboard/`, `/api/visits/`, `/api/meta/`, `/api/health/` · Admin: `/admin/`
 
-The backend apps are worked examples of common Django patterns, see [back/README.md](back/README.md#example-apps-learn-by-reading).
+The backend owns the rules (validation, totals, allowed moves, limits); the frontend draws what it gets. The backend apps are worked examples of common Django patterns, see [back/README.md](back/README.md#example-apps-learn-by-reading).
+
+Ready-to-use **template apps** (login tokens, shop, bookings, audit log, site settings, newsletter) are included but not used by the frontend. Delete the ones you don't need, see [back/README.md](back/README.md#template-apps).
 
 ## Frontend
 

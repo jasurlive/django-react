@@ -8,6 +8,8 @@ export type User = {
   surname: string
   age: number
   is_manager: boolean
+  full_name: string // computed by the backend (apps/users/serializers.py)
+  initials: string
 }
 
 export function useGetUsers(q = '') {

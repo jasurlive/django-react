@@ -8,6 +8,7 @@ export type Upload = {
   content_type: string
   size: number
   is_image: boolean
+  extension: string // "PDF", "PNG"... from the backend
   created: string
 }
 

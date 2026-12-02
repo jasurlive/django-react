@@ -5,13 +5,40 @@ backend/
 ├── manage.py
 ├── config/          settings.py, urls.py  (project level, no business code)
 └── apps/            one folder per app: models, serializers, views, urls, admin
+    ├── core/        shared: TimeStampedModel, pagination, CSV export, /api/health/, /api/meta/
     ├── users/       CRUD with a ModelViewSet, `seed` command
     ├── blog/        relations, nested data, custom actions, fixtures, tests
     ├── reports/     generic views, search, ordering, pagination
     ├── feedback/    function views, validation, rate limiting, tests
     ├── dashboard/   no models: numbers aggregated from the other apps
-    └── visitors/    site visits, custom permission, polled by the Telegram bot
+    ├── visitors/    site visits, custom permission, polled by the Telegram bot, `prune_visits`
+    ├── notes/ gallery/ resumes/   used by the frontend pages of the same name
+    │
+    │   optional template apps (see "Template apps" below), delete what you don't need:
+    ├── accounts/    token login, IsLoggedIn / IsManager permissions
+    ├── shop/        products + orders, service layer, stock locking, status flow
+    ├── bookings/    time slots without double booking, free-slot finder
+    ├── activity/    audit log through signals
+    ├── siteconfig/  settings + feature flags edited in the admin, data migration
+    └── newsletter/  double opt-in email, management command that sends an issue
 ```
+
+## The backend owns the rules
+
+The frontend draws what the API returns and sends what the user did. Everything that decides
+something lives here, because anything computed in the browser can be changed in devtools and has
+to be repeated in every other client (mobile app, bot, script):
+
+| Concern | Where it lives | Example |
+| --- | --- | --- |
+| validation | serializers, model validators | `feedback/serializers.py`, `bookings/serializers.py` (no overlaps) |
+| business rules | model methods, `services.py` | `Note.neighbour_status()`, `shop/services.py` (prices, stock) |
+| what is allowed next | the model, exposed in the response | `Order.TRANSITIONS` -> `next_statuses` in every order |
+| grouping, counting, totals | views / querysets | `/api/notes/board/`, `/api/dashboard/` (zero-filled) |
+| display values | serializer fields | `full_name`, `initials`, `extension` |
+| limits and choices | `settings.py` / `TextChoices`, served at `/api/meta/` | `UPLOAD_MAX_BYTES`, `Note.Status` |
+
+React keeps what only the browser can know: theme, language, layout, drag and drop.
 
 ## Run
 
@@ -36,7 +63,9 @@ Each app shows one common way to build things in Django + DRF. Every file has sh
 | `reports` | `/api/reports/` | the other style of class views: `generics.ListCreateAPIView` + `RetrieveUpdateDestroyAPIView` with plain `path()` URLs. Built-in `?search=`, `?ordering=`, `?page=`. `DecimalField` for money | `views.py`, `urls.py` |
 | `feedback` | `/api/feedback/`, `/api/feedback/stats/` | function views with `@api_view`. Validation: model validators, `validate_<field>`, `validate()` for several fields. Rate limit (6th post in a minute gets 429). Read-only admin fields, `list_editable` | `serializers.py`, `views.py`, `tests.py` |
 | `visitors` | `/api/visits/`, `/api/visits/claim/` | a custom permission (`permissions.py`: secret header `X-Bot-Key`). Values set by the server, not the browser (`read_only_fields`, real IP behind a proxy). `transaction.atomic` + `select_for_update` so each visit is handed out once. Polled by `bot/visitor.py`, see [bot/README.md](../bot/README.md#visitor-alerts-visitorpy) | `views.py`, `permissions.py`, `tests.py` |
-| `dashboard` | `/api/dashboard/` | an app with no models: `APIView` that reads other apps and returns totals with `aggregate()` and `values().annotate()` (GROUP BY) | `views.py` |
+| `dashboard` | `/api/dashboard/` | an app with no models: `APIView` that reads other apps and returns totals with `aggregate()` and `values().annotate()` (GROUP BY), zero-filled so the client does no math | `views.py` |
+| `notes` | `/api/notes/`, `/api/notes/board/`, `/api/notes/<id>/move/`, `/api/notes/export/` | the board is built on the server: column order from `TextChoices`, counts, a `move` action with `{"direction": "left"}` checked by a "fat model" method. CSV export from a mixin | `models.py`, `views.py` |
+| `core` | `/api/health/`, `/api/meta/` | shared code: an abstract base model, one pagination class, a `CsvExportMixin`, and `/api/meta/` collecting `api_meta()` from every `AppConfig` | `mixins.py`, `views.py` |
 
 Try them in the browser: DRF shows a form for every endpoint, e.g. http://localhost:8000/api/posts/ or http://localhost:8000/api/posts/1/ (with comments).
 
@@ -49,7 +78,46 @@ POST /api/posts/1/comments/          {"name": "Ann", "body": "Nice"}
 GET  /api/reports/?search=march&ordering=-amount&page=2
 POST /api/feedback/                  {"email": "a@b.uz", "rating": 5, "message": "Works great!"}
 GET  /api/dashboard/
+GET  /api/notes/board/
+POST /api/notes/5/move/              {"direction": "right"}
+GET  /api/notes/export/              -> notes.csv
+GET  /api/meta/
+GET  /api/health/
 ```
+
+## Template apps
+
+Six ready-to-use apps the frontend doesn't call yet. Each works, has tests, and its `apps.py`
+starts with a comment block: when to use it, its endpoints, what to read, how to remove it.
+They are listed in `TEMPLATE_APPS` in `config/settings.py` and their URLs are mounted from that
+list, so they are wired in one place.
+
+| App | Use it for | Endpoints | What it teaches |
+| --- | --- | --- | --- |
+| `accounts` | login, "only managers may..." | `/api/auth/login/`, `/api/auth/me/`, `/api/auth/change-password/` | custom DRF authentication + permissions, signed tokens (no table) that die when the password changes, login throttling |
+| `shop` | anything with price, stock and orders | `/api/products/`, `/api/orders/`, `/api/orders/<id>/pay/ ship/ cancel/`, `/api/orders/export/` | a service layer, `transaction.atomic`, `select_for_update`, `F()` updates, price snapshots, a status state machine |
+| `bookings` | rooms, appointments, rentals | `/api/resources/`, `/api/resources/<id>/availability/?date=`, `/api/bookings/` | overlap validation under a row lock, opening hours with time zones, a DB `CheckConstraint` |
+| `activity` | "recent activity", audit trail | `/api/activity/?model=notes.note` | signals (`post_save`/`post_delete`), connecting them in `ready()`, a middleware + `ContextVar` to know the actor |
+| `siteconfig` | flags and texts changed at runtime in `/admin/` | `/api/config/` | JSON values, caching with invalidation on save, a data migration with `RunPython` |
+| `newsletter` | newsletter, waitlist, "notify me" | `/api/newsletter/subscribe/`, `confirm/`, `unsubscribe/` | sending email, double opt-in with signed links, a management command for bulk work |
+
+The frontend already sends `Authorization: Bearer <token>` when `localStorage.token` is set
+(`front/src/lib/api.ts`), so `accounts` can be plugged in from the React side with a login form.
+
+### Remove a template app
+
+```bash
+python manage.py migrate shop zero      # drop its tables (skip if you never ran migrate)
+```
+
+Then delete its line in `TEMPLATE_APPS` (`config/settings.py`) and the folder `apps/shop/`.
+Nothing else imports them: the remaining tests pass with all six removed. `accounts` has no
+tables, so just delete it.
+
+### Keep one and make it "real"
+
+Move its line from `TEMPLATE_APPS` up into `INSTALLED_APPS`, add `path("api/", include("apps.<name>.urls"))`
+to `config/urls.py`, then build the page in `front/`.
 
 ### Which view style should I use?
 
@@ -213,6 +281,21 @@ python manage.py makemigrations && python manage.py migrate
 ```
 
 **Frontend gets a CORS error** -> add its URL to `CORS_ALLOWED_ORIGINS` in `.env`, restart the server.
+
+## Maintenance commands
+
+```bash
+python manage.py seed                          # admin user from ADMIN_USERNAME / ADMIN_PASSWORD
+python manage.py prune_visits --days 30        # delete old visits already sent to Telegram
+python manage.py send_newsletter --subject "News" --body-file issue.txt   # apps.newsletter
+```
+
+Run them by hand or on a schedule (cron, a Render cron job, a GitHub Action).
+
+## Email
+
+Printed in the `runserver` terminal by default. Set `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`
+and the `EMAIL_*` values in `.env` to really send.
 
 ## Database
 
