@@ -4,12 +4,10 @@ import "../css/gallery.css";
 import { useGetUploads, type Upload } from "../hooks/GET/useGetUploads";
 import { useAction } from "../hooks/POST/useAction";
 import { useLocale } from "../hooks/LOCAL/useLocale";
-import { api } from "../lib/api";
+import { api, errorText } from "../lib/api";
 import { formatSize } from "../lib/format";
 import Modal from "../shared/Modal";
 import { EmptyState, ErrorState, Skeleton } from "../shared/States";
-
-const MAX = 10 * 1024 * 1024; // same limit as the backend (apps/gallery/serializers.py)
 
 // upload (tap or drag & drop, several at once), grid of thumbnails, preview, delete
 export default function Gallery() {
@@ -25,18 +23,18 @@ export default function Gallery() {
   async function send(list: FileList | null) {
     if (!list?.length) return;
     const all = Array.from(list);
-    const tooBig = all.filter((f) => f.size > MAX);
-    const ok = all.filter((f) => f.size <= MAX);
-    setProgress({ done: 0, total: ok.length });
+    setProgress({ done: 0, total: all.length });
     await upload.run(async () => {
-      // one request per file; the ones that fit go up, the too-big ones are reported after
-      for (const [i, file] of ok.entries()) {
+      // one request per file. the backend checks the size (apps/gallery/serializers.py, limit in
+      // settings.UPLOAD_MAX_BYTES); a refused file doesn't stop the others, its reason is shown after
+      const failed: string[] = [];
+      for (const [i, file] of all.entries()) {
         const form = new FormData();
         form.append("file", file);
-        await api.post("/uploads/", form);
-        setProgress({ done: i + 1, total: ok.length });
+        await api.post("/uploads/", form).catch((err) => failed.push(errorText(err)));
+        setProgress({ done: i + 1, total: all.length });
       }
-      if (tooBig.length) throw new Error(`${t("gallery.tooBig")}: ${tooBig.map((f) => f.name).join(", ")}`);
+      if (failed.length) throw new Error(failed.join(" · "));
     });
     setProgress(null);
     if (input.current) input.current.value = "";
@@ -94,7 +92,7 @@ export default function Gallery() {
             ) : (
               <span className="gallery-file">
                 <FiFile />
-                <span>{f.title.split(".").pop()?.toUpperCase()}</span>
+                <span>{f.extension}</span>
               </span>
             )}
             <span className="gallery-caption">

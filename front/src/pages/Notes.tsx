@@ -1,7 +1,7 @@
 import { useState, type DragEvent, type FormEvent } from "react";
 import { FiChevronLeft, FiChevronRight, FiEdit2, FiPlus, FiTrash2 } from "react-icons/fi";
 import "../css/notes.css";
-import { NOTE_STATUSES, useGetNotes, type Note, type NoteStatus } from "../hooks/GET/useGetNotes";
+import { useGetBoard, type BoardColumn, type Note, type NoteStatus } from "../hooks/GET/useGetNotes";
 import { useAction } from "../hooks/POST/useAction";
 import { useLocale } from "../hooks/LOCAL/useLocale";
 import { api } from "../lib/api";
@@ -9,12 +9,16 @@ import type { MessageKey } from "../locales";
 import Modal from "../shared/Modal";
 import { ErrorState, Skeleton } from "../shared/States";
 
-const LABEL: Record<NoteStatus, MessageKey> = { todo: "notes.todo", doing: "notes.doing", done: "notes.done" };
+// translated names for the columns we know; a column added in Django shows its server label until translated
+const LABEL: Record<string, MessageKey> = { todo: "notes.todo", doing: "notes.doing", done: "notes.done" };
 
-// board: To do / Doing / Done. drag cards between columns (mouse) or use the arrows (touch)
+// board: columns, order and counts come from GET /api/notes/board/; this page only draws them.
+// drag cards between columns (mouse) or use the arrows (touch); the server checks every move
 export default function Notes() {
   const { t } = useLocale();
-  const { data: notes, loading, error, retry } = useGetNotes();
+  const { data: board, loading, error, retry } = useGetBoard();
+  const columnName = (col: Pick<BoardColumn, "status" | "label">) => (LABEL[col.status] ? t(LABEL[col.status]) : col.label);
+  const notes = board?.columns.flatMap((c) => c.notes);
   const action = useAction();
   const [title, setTitle] = useState("");
   const [editing, setEditing] = useState<Note | null>(null);
@@ -33,10 +37,11 @@ export default function Notes() {
     }
   }
 
+  // optimistic: the card jumps now, the refetched board (the server's answer) replaces it after
   async function move(note: Note, status: NoteStatus) {
     if (statusOf(note) === status) return;
     setMoved((m) => ({ ...m, [note.id]: status }));
-    await action.run(() => api.patch(`/notes/${note.id}/`, { status }));
+    await action.run(() => api.post(`/notes/${note.id}/move/`, { status }));
     setMoved((m) => {
       const { [note.id]: _, ...rest } = m;
       return rest;
@@ -75,13 +80,15 @@ export default function Notes() {
       </form>
       {action.error && <p className="ui-form-error">{action.error}</p>}
 
-      {loading && !notes && <Skeleton rows={3} height="4rem" />}
+      {loading && !board && <Skeleton rows={3} height="4rem" />}
       {error && <ErrorState message={error} onRetry={retry} />}
 
-      {notes && (
+      {board && notes && (
         <div className="notes-board">
-          {NOTE_STATUSES.map((status, col) => {
+          {board.columns.map(({ status, label }, col) => {
             const list = notes.filter((n) => statusOf(n) === status);
+            const prev = board.columns[col - 1]?.status;
+            const next = board.columns[col + 1]?.status;
             return (
               <section
                 key={status}
@@ -94,7 +101,7 @@ export default function Notes() {
                 onDrop={(e) => drop(e, status)}
               >
                 <h2 className="notes-col-title">
-                  {t(LABEL[status])} <span className="notes-count">{list.length}</span>
+                  {columnName({ status, label })} <span className="notes-count">{list.length}</span>
                 </h2>
 
                 {list.length === 0 && <p className="notes-empty">{t("notes.empty")}</p>}
@@ -113,8 +120,8 @@ export default function Notes() {
                         type="button"
                         className="ui-icon-btn"
                         aria-label={t("notes.moveLeft")}
-                        disabled={col === 0}
-                        onClick={() => move(n, NOTE_STATUSES[col - 1])}
+                        disabled={!prev}
+                        onClick={() => prev && move(n, prev)}
                       >
                         <FiChevronLeft />
                       </button>
@@ -122,8 +129,8 @@ export default function Notes() {
                         type="button"
                         className="ui-icon-btn"
                         aria-label={t("notes.moveRight")}
-                        disabled={col === NOTE_STATUSES.length - 1}
-                        onClick={() => move(n, NOTE_STATUSES[col + 1])}
+                        disabled={!next}
+                        onClick={() => next && move(n, next)}
                       >
                         <FiChevronRight />
                       </button>
@@ -147,6 +154,8 @@ export default function Notes() {
         {editing && (
           <NoteForm
             note={editing}
+            columns={board?.columns ?? []}
+            columnName={columnName}
             onCancel={() => setEditing(null)}
             onSaved={() => {
               setEditing(null);
@@ -159,7 +168,15 @@ export default function Notes() {
   );
 }
 
-function NoteForm({ note, onSaved, onCancel }: { note: Note; onSaved: () => void; onCancel: () => void }) {
+type NoteFormProps = {
+  note: Note;
+  columns: BoardColumn[];
+  columnName: (col: BoardColumn) => string;
+  onSaved: () => void;
+  onCancel: () => void;
+};
+
+function NoteForm({ note, columns, columnName, onSaved, onCancel }: NoteFormProps) {
   const { t } = useLocale();
   const save = useAction();
   const [title, setTitle] = useState(note.title);
@@ -183,9 +200,9 @@ function NoteForm({ note, onSaved, onCancel }: { note: Note; onSaved: () => void
       </label>
       <label className="ui-field">
         <span>{t("blog.status")}</span>
-        <select className="ui-control" value={status} onChange={(e) => setStatus(e.target.value as NoteStatus)}>
-          {NOTE_STATUSES.map((s) => (
-            <option key={s} value={s}>{t(LABEL[s])}</option>
+        <select className="ui-control" value={status} onChange={(e) => setStatus(e.target.value)}>
+          {columns.map((c) => (
+            <option key={c.status} value={c.status}>{columnName(c)}</option>
           ))}
         </select>
       </label>

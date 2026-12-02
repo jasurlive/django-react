@@ -97,7 +97,6 @@ const en = {
   'gallery.uploading': 'Uploading',
   'gallery.empty': 'No files yet',
   'gallery.open': 'Open',
-  'gallery.tooBig': 'Too big (max 10 MB)',
   'resume.title': 'Resume',
   'resume.new': 'New',
   'resume.pick': 'Saved resumes',

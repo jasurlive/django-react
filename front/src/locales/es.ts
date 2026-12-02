@@ -97,7 +97,6 @@ const es: Messages = {
   'gallery.uploading': 'Subiendo',
   'gallery.empty': 'Aún no hay archivos',
   'gallery.open': 'Abrir',
-  'gallery.tooBig': 'Demasiado grande (máx. 10 MB)',
   'resume.title': 'Currículum',
   'resume.new': 'Nuevo',
   'resume.pick': 'Currículums guardados',

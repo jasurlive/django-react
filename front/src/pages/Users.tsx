@@ -56,9 +56,9 @@ export default function Users() {
         <ul className="users-list">
           {users.map((u) => (
             <li key={u.id} className="users-row">
-              <span className="ui-avatar">{(u.firstname || u.username)[0]?.toUpperCase()}</span>
+              <span className="ui-avatar">{u.initials}</span>
               <div className="users-name">
-                <strong>{u.firstname} {u.surname}</strong>
+                <strong>{u.full_name}</strong>
                 <span className="ui-muted">@{u.username}</span>
               </div>
               <span className="users-age ui-muted">{u.age}</span>

@@ -25,3 +25,18 @@ class UploadApiTests(APITestCase):
 
         self.assertEqual(len(self.client.get("/api/uploads/").data), 1)
         self.assertEqual(self.client.delete(f"/api/uploads/{res.data['id']}/").status_code, 204)
+
+    def test_extension_and_limit(self):
+        from apps.gallery import serializers
+
+        ok = SimpleUploadedFile("report.final.pdf", b"%PDF", content_type="application/pdf")
+        self.assertEqual(self.client.post("/api/uploads/", {"file": ok}, format="multipart").data["extension"], "PDF")
+
+        old, serializers.MAX_SIZE = serializers.MAX_SIZE, 10  # the limit is read once at import
+        try:
+            big = SimpleUploadedFile("big.txt", b"x" * 11, content_type="text/plain")
+            res = self.client.post("/api/uploads/", {"file": big}, format="multipart")
+            self.assertEqual(res.status_code, 400)
+            self.assertIn("big.txt", str(res.data["file"]))
+        finally:
+            serializers.MAX_SIZE = old

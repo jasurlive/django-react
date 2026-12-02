@@ -8,6 +8,7 @@ from django.views.generic import RedirectView
 urlpatterns = [
     path("", RedirectView.as_view(url=settings.FRONTEND_URL)),
     path("admin/", admin.site.urls),
+    path("api/", include("apps.core.urls")),
     path("api/", include("apps.users.urls")),
     path("api/", include("apps.blog.urls")),
     path("api/", include("apps.reports.urls")),
@@ -18,6 +19,9 @@ urlpatterns = [
     path("api/", include("apps.gallery.urls")),
     path("api/", include("apps.resumes.urls")),
 ]
+
+# optional template apps (config/settings.py TEMPLATE_APPS): removing one there removes its URLs too
+urlpatterns += [path("api/", include(f"{app}.urls")) for app in settings.TEMPLATE_APPS]
 
 # uploaded files at /media/... (dev only; static() does nothing when DEBUG=False)
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

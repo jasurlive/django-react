@@ -1,12 +1,13 @@
 import { useGet } from './useGet'
 
-// GET /api/dashboard/  (apps/dashboard: counts read from the other apps)
+// GET /api/dashboard/  (apps/dashboard: counts read from the other apps, every status present, 0 when empty)
 type Item = { id: number; title: string; status: string }
 
 export type Dashboard = {
   users: number
-  posts: Partial<Record<'draft' | 'published', number>> // a status with no rows is missing
-  notes: Partial<Record<'todo' | 'doing' | 'done', number>>
+  posts: Record<'draft' | 'published', number>
+  notes: Record<string, number> // keyed by Note.Status in Django
+  open_notes_count: number
   uploads: number
   resumes: number
   latest_posts: Item[]

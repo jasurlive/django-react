@@ -18,6 +18,10 @@ class ResumeApiTests(APITestCase):
         self.assertEqual(res.data["skills"], ["Python", "React"])
         self.assertEqual(len(res.data["experience"]), 1)  # empty row dropped
 
+    def test_skills_as_text(self):
+        res = self.client.post("/api/resumes/", {**DATA, "skills": "Python, react, , React, SQL"}, format="json")
+        self.assertEqual(res.data["skills"], ["Python", "react", "SQL"])  # split, trimmed, deduped
+
     def test_rejects_bad_shape(self):
         res = self.client.post("/api/resumes/", {**DATA, "experience": "nope"}, format="json")
         self.assertEqual(res.status_code, 400)

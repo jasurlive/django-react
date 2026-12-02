@@ -10,10 +10,10 @@ export default function Home() {
   const { t } = useLocale();
   const { data, loading, error, retry } = useGetDashboard();
 
-  const openNotes = data ? (data.notes.todo ?? 0) + (data.notes.doing ?? 0) : undefined;
+  // every number is computed by the backend (apps/dashboard/views.py), nothing is added up here
   const tiles = [
-    { to: "/blog", icon: <FiEdit3 />, label: t("home.posts"), value: data?.posts.published ?? (data && 0) },
-    { to: "/notes", icon: <FiCheckSquare />, label: t("home.openNotes"), value: openNotes },
+    { to: "/blog", icon: <FiEdit3 />, label: t("home.posts"), value: data?.posts.published },
+    { to: "/notes", icon: <FiCheckSquare />, label: t("home.openNotes"), value: data?.open_notes_count },
     { to: "/users", icon: <FiUsers />, label: t("home.users"), value: data?.users },
     { to: "/gallery", icon: <FiImage />, label: t("home.uploads"), value: data?.uploads },
     { to: "/resume", icon: <FiFileText />, label: t("home.resumes"), value: data?.resumes },

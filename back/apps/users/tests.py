@@ -27,3 +27,8 @@ class UsersApiTests(APITestCase):
         self.client.post("/api/users/", NEW, format="json")
         self.assertEqual(len(self.client.get("/api/users/?q=lee").data), 1)
         self.assertEqual(len(self.client.get("/api/users/?q=zzz").data), 0)
+
+    def test_display_fields(self):
+        res = self.client.post("/api/users/", NEW, format="json")
+        self.assertEqual(res.data["full_name"], "Ann Lee")
+        self.assertEqual(res.data["initials"], "AL")

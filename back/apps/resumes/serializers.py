@@ -22,7 +22,18 @@ def clean_items(value, keys, label):
     return rows
 
 
+class SkillsField(serializers.JSONField):
+    """Accepts ["Python", "React"] or the raw text "Python, React" straight from an input box."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, str):
+            data = data.split(",")
+        return super().to_internal_value(data)
+
+
 class ResumeSerializer(serializers.ModelSerializer):
+    skills = SkillsField(required=False)
+
     class Meta:
         model = Resume
         fields = [
@@ -33,7 +44,13 @@ class ResumeSerializer(serializers.ModelSerializer):
     def validate_skills(self, value):
         if not isinstance(value, list):
             raise serializers.ValidationError("Skills must be a list.")
-        return [str(s).strip()[:50] for s in value if str(s).strip()][:50]
+        # trim, drop blanks and case-insensitive duplicates, keep order
+        seen, out = set(), []
+        for s in (str(s).strip()[:50] for s in value):
+            if s and s.lower() not in seen:
+                seen.add(s.lower())
+                out.append(s)
+        return out[:50]
 
     def validate_experience(self, value):
         return clean_items(value, EXPERIENCE_KEYS, "experience")
