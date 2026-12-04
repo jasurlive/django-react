@@ -1,11 +1,11 @@
-from rest_framework.test import APITestCase
+from apps.accounts.testing import LoggedInTestCase
 
 from .models import Users
 
 NEW = {"username": "ann", "firstname": "Ann", "surname": "Lee", "age": 30, "password": "secret123"}
 
 
-class UsersApiTests(APITestCase):
+class UsersApiTests(LoggedInTestCase):
     def test_create_hashes_password(self):
         res = self.client.post("/api/users/", NEW, format="json")
         self.assertEqual(res.status_code, 201)

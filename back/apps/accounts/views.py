@@ -1,14 +1,10 @@
-# CASE: login / me / change password with function views
-#   see apps.py in this folder for how to protect other endpoints with the token
-from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
+from django.contrib.auth import authenticate
+from rest_framework import serializers
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from apps.users.serializers import UsersSerializer
-
-from .authentication import BearerTokenAuthentication
-from .permissions import IsLoggedIn
-from .serializers import ChangePasswordSerializer, LoginSerializer
 from .tokens import TOKEN_MAX_AGE, make_token
 
 
@@ -16,28 +12,22 @@ class LoginThrottle(AnonRateThrottle):
     rate = "10/min"  # per IP: slows down password guessing
 
 
+def _user(user):
+    return {"id": user.pk, "username": user.get_username(), "is_superuser": user.is_superuser}
+
+
 @api_view(["POST"])
+@permission_classes([AllowAny])
 @throttle_classes([LoginThrottle])
 def login(request):
-    serializer = LoginSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    user = serializer.validated_data["user"]
-    return Response({"token": make_token(user), "expires_in": TOKEN_MAX_AGE, "user": UsersSerializer(user).data})
+    username = str(request.data.get("username", "")).strip()
+    password = str(request.data.get("password", ""))
+    user = authenticate(request, username=username, password=password) if username and password else None
+    if user is None or not user.is_active:
+        raise serializers.ValidationError({"detail": "Wrong username or password."})
+    return Response({"token": make_token(user), "expires_in": TOKEN_MAX_AGE, "user": _user(user)})
 
 
 @api_view(["GET"])
-@authentication_classes([BearerTokenAuthentication])
-@permission_classes([IsLoggedIn])
 def me(request):
-    return Response(UsersSerializer(request.user).data)
-
-
-@api_view(["POST"])
-@authentication_classes([BearerTokenAuthentication])
-@permission_classes([IsLoggedIn])
-def change_password(request):
-    serializer = ChangePasswordSerializer(data=request.data, context={"user": request.user})
-    serializer.is_valid(raise_exception=True)
-    user = serializer.save()
-    # the old token is dead now (see tokens.py), hand out a new one so this device stays logged in
-    return Response({"token": make_token(user)})
+    return Response(_user(request.user))

@@ -1,7 +1,8 @@
 import { useId, type ReactNode } from "react";
-import { FiCheck, FiMaximize, FiMinimize } from "react-icons/fi";
+import { FiCheck, FiLogOut, FiMaximize, FiMinimize, FiUser } from "react-icons/fi";
 import { useTheme } from "../hooks/LOCAL/useTheme";
 import { useFullscreen } from "../hooks/LOCAL/useFullscreen";
+import { useSession } from "../hooks/LOCAL/useSession";
 import { useLocale } from "../hooks/LOCAL/useLocale";
 import { isDarkTheme, type Theme } from "../lib/themes";
 import { LOCALES, LOCALE_CODES, type MessageKey } from "../locales";
@@ -59,6 +60,7 @@ export default function Settings() {
   const { theme, setTheme, themes } = useTheme();
   const { fullscreen, toggleFullscreen, supported } = useFullscreen();
   const { locale, setLocale, t } = useLocale();
+  const { session, logout } = useSession();
 
   const groups = [
     { label: t("settings.light"), list: themes.filter((th) => !isDarkTheme(th)) },
@@ -93,6 +95,27 @@ export default function Settings() {
         </div>
       </header>
 
+      <Section title={t("settings.theme")} className="settings-wide">
+        <div role="radiogroup" aria-label={t("settings.theme")} className="settings-card theme-groups">
+          {groups.map((g) => (
+            <div key={g.label}>
+              <span className="settings-label">{g.label}</span>
+              <div className="theme-grid">
+                {g.list.map((th) => (
+                  <ThemeTile
+                    key={th}
+                    t={th}
+                    label={t(`theme.${th}`)}
+                    active={th === theme}
+                    onPick={() => setTheme(th)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Section>
+
       <Section title={t("settings.display")}>
         {supported ? (
           <button
@@ -114,24 +137,16 @@ export default function Settings() {
         )}
       </Section>
 
-      <Section title={t("settings.theme")}>
-        <div role="radiogroup" aria-label={t("settings.theme")} className="settings-card theme-groups">
-          {groups.map((g) => (
-            <div key={g.label}>
-              <span className="settings-label">{g.label}</span>
-              <div className="theme-grid">
-                {g.list.map((th) => (
-                  <ThemeTile
-                    key={th}
-                    t={th}
-                    label={t(`theme.${th}`)}
-                    active={th === theme}
-                    onPick={() => setTheme(th)}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
+      <Section title={t("account.title")}>
+        <div className="settings-card settings-account">
+          <span className="settings-switch-icon"><FiUser /></span>
+          <span className="ui-grow">
+            {session?.user?.username ?? "—"}
+            <small className="ui-hint">{t("account.signedIn")}</small>
+          </span>
+          <button type="button" className="btn btn-sm" onClick={logout}>
+            <FiLogOut /> {t("account.logout")}
+          </button>
         </div>
       </Section>
 

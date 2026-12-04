@@ -3,7 +3,8 @@
 #   POST /api/visits/claim/  the bot: returns unsent visits and marks them sent (needs X-Bot-Key)
 from django.db import transaction
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
@@ -23,6 +24,7 @@ def client_ip(request):
 
 
 @api_view(["POST"])
+@permission_classes([AllowAny])  # sent before anyone logs in
 @throttle_classes([VisitThrottle])
 def record_visit(request):
     serializer = VisitSerializer(data=request.data)
@@ -33,6 +35,7 @@ def record_visit(request):
 
 @api_view(["POST"])  # POST, not GET: it changes data (marks visits as sent)
 @permission_classes([HasBotKey])
+@authentication_classes([])  # the bot sends a key, not a login
 def claim_visits(request):
     with transaction.atomic():  # read + mark together, so two bots never send the same visit
         visits = list(Visit.objects.select_for_update().filter(notified=False).order_by("created")[:20])

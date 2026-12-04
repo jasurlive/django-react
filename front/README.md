@@ -5,40 +5,34 @@ No UI kit, no state library. Add only what the project needs.
 ```
 src/
 ├── app/                entry: main.tsx, App.tsx (routes), env.d.ts
-├── pages/              one file per route
-├── components/         Layout, Header, ErrorBoundary
-├── shared/             Menu (sidebar / mobile bar), States (loading/empty/error)
+├── pages/              Home, Users, Settings, NotFound
+│   └── page/           the user-built pages: PageView, RecordTable, RecordForm, FieldList, FieldEditor, FieldInput, PageForm
+├── components/         Layout, ErrorBoundary
+├── shared/             Menu (sidebar with the page tree / mobile bar), Modal, States, PageIcon
 ├── hooks/
-│   ├── GET/            data fetching hooks (useGet + one hook per endpoint)
-│   ├── POST/           data sending hooks
-│   └── LOCAL/          browser-only hooks (theme, shortcuts)
+│   ├── GET/            useGet + usePages (pages, page, records, schema, dashboard)
+│   ├── POST/           useAction (busy + readable error around any write)
+│   └── LOCAL/          browser-only hooks (theme, locale, shortcuts, flip menu)
 ├── lib/api.ts          fetch wrapper (base URL, JSON, errors)
-├── lib/format.ts       amount/date display helpers
+├── lib/types.ts        shapes of the page builder API
+├── lib/icons.ts        page icon names -> react-icons
 ├── lib/trackVisit.ts   reports one visit per session to Django (Telegram alerts)
-└── css/                reset, page, ui (tables, cards, lists), menu, home
+├── locales/            en.ts, es.ts (same keys, TypeScript checks it)
+└── css/                reset, theme, page, ui, forms, menu, home, pages, settings
 ```
 
-## Example pages
+## Pages are data
 
-Every page reads the Django API (`back/apps/*`). Each one shows a different case:
+There is no file per business screen. People create pages in the browser and they live at `/p/<slug>`:
 
-| Page | Case | Endpoint |
-| --- | --- | --- |
-| Home | stat boxes + simple user list | `/api/dashboard/`, `/api/users/` |
-| Users | table | `/api/users/` |
-| Reports | card grid + server pagination | `/api/reports/?page=&page_size=` |
-| Analytics | stat tiles + bar chart | `/api/dashboard/`, `/api/feedback/stats/`, `/api/reports/` |
-| Database | filter tabs (server side) + pagination + empty filter | `/api/posts/?status=` |
-| Security | timeline feed, empty section, failing request with retry | `/api/posts/`, `/api/reports/`, `/api/sessions/` (not built yet, so it errors on purpose) |
+- **Sidebar**: the page tree at any depth; branches open and close, the current one stays open. `+ New page` adds a top-level page.
+- **A page**: breadcrumbs, its sub-pages (branches) with `+ Sub-page`, then two tabs:
+  - **Records**: search, sort by any column, pages of 25, CSV, a form generated from the fields.
+  - **Fields**: add, edit, reorder, delete. The field editor is drawn from `/api/schema/`, so a type or validator added on the server shows up without frontend work.
+- **Phones**: Home and Settings in the bar, plus one rotating slot with the top-level pages and Users.
 
-Every page also shows a loading skeleton, an empty state and an error box (`shared/States.tsx`). A fresh database is mostly empty; fill it with demo data from `back/`:
-
-```bash
-python manage.py seed               # admin user
-python manage.py loaddata blog_demo # posts and tags
-```
-
-Reports and feedback have no fixture, so add some in the Django admin (`/admin/`).
+The server validates, cleans, numbers, sorts and formats; React only draws its answers and shows its
+per-field errors (`{"data": {"total": ["Must be at least 0."]}}`) under each input.
 
 ## Run
 
@@ -74,49 +68,13 @@ VITE_API_URL=http://localhost:8000/api
 - Paths end with a slash: `api.get('/users/')`, not `'/users'`.
 - Restart `npm run dev` after editing `.env`.
 
-## Add a page
+## Add a fixed screen
 
-1. Create `src/pages/Posts.tsx`
+Most screens should be pages built in the browser. For one that can't be (a custom tool, a report):
 
-```tsx
-import { useGetPosts } from "../hooks/GET/useGetPosts";
-
-export default function Posts() {
-  const { data: posts, loading, error } = useGetPosts();
-
-  if (loading) return <p className="page-text">Loading…</p>;
-  if (error || !posts) return <p className="page-text">{error}</p>;
-
-  return (
-    <div className="page-container">
-      <h1 className="page-title">Posts</h1>
-      <ul>
-        {posts.map((p) => (
-          <li key={p.id}>{p.title}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-```
-
-2. Add the route in `src/app/App.tsx`
-
-```tsx
-import Posts from '../pages/Posts'
-...
-<Route path="posts" element={<Posts />} />
-```
-
-3. Add the menu item in `src/shared/Menu.tsx` (pick an icon from [react-icons/fi](https://react-icons.github.io/react-icons/icons/fi/))
-
-```tsx
-{ label: "Posts", icon: <FiFileText />, href: "/posts", mobile: true },
-```
-
-Item options: `mobile` shows it in the phone bar, `bottom` pins it to the bottom of the desktop sidebar, `flip` puts it in the phone bar's rotating slot. All `flip` items share that one slot: it rolls to the next one every 5s, holds while you're on one of them, and can be swiped up/down. The logic lives in `hooks/LOCAL/useFlipMenu.ts`, so adding a page to the slot is just `flip: true` (keep flip items next to each other in the list).
-
-Pages `Users`, `Analytics`, `Reports`, `Database`, `Security` are the examples above, `Settings` has the theme picker and fullscreen toggle, `Info` lists shortcuts, usage tips and the footer links. Replace them the same way. Delete the ones you don't need (file, route, menu item).
+1. Create `src/pages/Report.tsx`
+2. Add the route in `src/app/App.tsx`: `<Route path="report" element={<Report />} />`
+3. Add a link in `src/shared/Menu.tsx`, next to `users`: `const report: Item = { href: "/report", label: t("menu.report"), icon: <FiFileText /> }`, then render it with `link(report, "")`. Add `menu.report` to both locales.
 
 ## Fetch data (GET hook)
 
@@ -134,49 +92,22 @@ export function useGetTags() {
 }
 ```
 
-In a page: `const { data: tags, loading, error, retry } = useGetTags()`. `data` is `null` until it loads. Paginated DRF endpoints return `Paginated<T>` (`{ count, next, previous, results }`), see `useGetReports.ts`.
+In a page: `const { data: tags, loading, error, retry } = useGetTags()`. `data` is `null` until it loads. Pass `null` as the path to wait (nothing is fetched until it is a string).
 
 ## Send data (POST hook)
 
-`src/hooks/POST/usePostPost.ts`
-
-```ts
-import { useState } from 'react'
-import { api } from '../../lib/api'
-import type { Post } from '../GET/useGetPosts'
-
-export type PostBody = Pick<Post, 'title' | 'body'>
-
-export function usePostPost() {
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function createPost(body: PostBody) {
-    setLoading(true)
-    setError(null)
-
-    try {
-      return await api.post<Post>('/posts/', body)
-    } catch (err) {
-      setError((err as Error).message)
-      return null
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return { createPost, loading, error }
-}
-```
-
-Use it in a page:
+`hooks/POST/useAction.ts` wraps any write with a busy flag and a readable error:
 
 ```tsx
-const { createPost, loading, error } = usePostPost()
+const save = useAction()
 
-<button onClick={() => createPost({ title: "Hello", body: "" })} disabled={loading}>
-  Add
-</button>
+async function submit() {
+  const page = await save.run(() => api.post('/pages/', { title: 'Orders' }))  // undefined on error
+  if (page) navigate(`/p/${page.slug}`)
+}
+
+{save.error && <p className="ui-form-error">{save.error}</p>}
+<button onClick={submit} disabled={save.busy}>Save</button>
 ```
 
 PUT, PATCH, DELETE: `api.put`, `api.patch`, `api.delete` work the same way (see `lib/api.ts`).
@@ -200,7 +131,7 @@ PUT, PATCH, DELETE: `api.put`, `api.patch`, `api.delete` work the same way (see 
 - Theme: pick it in Settings, or `Ctrl+J` cycles themes (`hooks/LOCAL/useTheme.ts`)
 - Sidebar: `` ` `` (backtick) collapses or expands it
 - Fullscreen: toggle in Settings (`hooks/LOCAL/useFullscreen.ts`)
-- Shortcuts: `useShortcuts({ "ctrl+k": () => ... })` (`hooks/LOCAL/useShortcuts.ts`). Global ones live in `shared/Menu.tsx`; list new ones on the Info page
+- Shortcuts: `useShortcuts({ "ctrl+k": () => ... })` (`hooks/LOCAL/useShortcuts.ts`). Global ones live in `shared/Menu.tsx`; list new ones on the Settings page
 - Visit tracking: `lib/trackVisit.ts` runs once in `app/main.tsx`; the bot sends visits to Telegram. Remove that line to turn it off
 - Error handling: `ErrorBoundary` wraps every page, so one broken page doesn't blank the app
 

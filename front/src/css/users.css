@@ -1,9 +1,5 @@
 /* users manager: one row per user, wraps nicely on phones */
 
-.users {
-  max-width: 900px;
-}
-
 .users-list {
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -15,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 60px;
+  min-height: 3.9rem;
   padding: 0.5rem 0.5rem 0.5rem 1rem;
 }
 
@@ -25,8 +21,8 @@
 
 .users-row .ui-avatar {
   flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
   margin: 0;
 }
 
@@ -35,7 +31,7 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
 }
 
 .users-name > * {
