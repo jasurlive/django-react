@@ -1,7 +1,19 @@
 /* settings page: one column of sections (title + divider line, then a card), touch-friendly */
 
+/* phones: one column. wider: theme spans the full width, the small sections sit side by side */
 .settings {
-  max-width: 760px;
+  display: grid;
+  /* at most 3 columns (one per small section), each at least 20rem */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, 30%)), 1fr));
+  align-content: start; /* rows hug their content instead of stretching to the page height */
+  align-items: start;
+  gap: 1.5rem clamp(1rem, 2.5vw, 2rem);
+}
+
+.settings > .settings-head,
+.settings > .settings-footer,
+.settings > .settings-wide {
+  grid-column: 1 / -1;
 }
 
 .settings-head {
@@ -9,18 +21,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 1.25rem;
-}
-
-.settings-head .page-title {
-  font-size: 1.35rem;
 }
 
 /* ---------- section ---------- */
-
-.settings-section + .settings-section {
-  margin-top: 1.5rem;
-}
 
 .settings-section-title {
   display: flex;
@@ -82,8 +85,8 @@ p.settings-card {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 30px;
-  padding: 0 0.6rem 0 0.45rem;
+  min-height: 2rem;
+  padding: 0 0.65rem 0 0.5rem;
   border-radius: 999px;
   color: var(--muted);
   font-size: 0.75rem;
@@ -172,10 +175,10 @@ p.settings-card {
 .settings-knob {
   position: relative;
   flex-shrink: 0;
-  width: 44px;
-  height: 26px;
+  width: 2.75rem;
+  height: 1.6rem;
   margin-left: auto;
-  border-radius: 13px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--text) 18%, transparent);
   transition: background-color 0.2s;
 }
@@ -183,10 +186,10 @@ p.settings-card {
 .settings-knob::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
+  top: 0.175rem;
+  left: 0.175rem;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
@@ -198,22 +201,22 @@ p.settings-card {
 }
 
 .settings-switch[aria-checked='true'] .settings-knob::after {
-  translate: 18px 0;
+  translate: 1.15rem 0;
 }
 
 /* ---------- theme tiles ---------- */
 
 .theme-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem 1.5rem;
   padding: 1rem;
 }
 
 /* compact tiles: each group of four fits on one row */
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)); /* one even row of 4 per group */
   gap: 0.5rem;
 }
 
@@ -253,7 +256,7 @@ p.settings-card {
 .theme-preview {
   display: flex;
   gap: 4px;
-  height: 44px;
+  height: 3rem;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -321,6 +324,29 @@ p.settings-card {
   margin-left: auto;
 }
 
+/* ---------- account: who is logged in + log out ---------- */
+
+.settings-account {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0.85rem 0.75rem 1rem;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.settings-account .ui-grow {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-account .ui-hint {
+  font-weight: 400;
+}
+
 /* ---------- row lists (shortcuts, tips) ---------- */
 
 .settings-rows {
@@ -332,7 +358,7 @@ p.settings-card {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 52px;
+  min-height: 3.3rem;
   padding: 0.6rem 1rem;
   font-size: 0.9rem;
   color: var(--text);
@@ -390,7 +416,6 @@ kbd {
 /* ---------- footer ---------- */
 
 .settings-footer {
-  margin-top: 2rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
   font-size: 0.85rem;
@@ -419,12 +444,8 @@ kbd {
 }
 
 @media (max-width: 600px) {
-  .settings-head {
-    margin-bottom: 1rem;
-  }
-
-  .settings-section + .settings-section {
-    margin-top: 1.25rem;
+  .settings {
+    row-gap: 1.25rem;
   }
 
   .settings-switch {
@@ -447,7 +468,7 @@ kbd {
   }
 
   .theme-preview {
-    height: 40px;
+    height: 2.5rem;
   }
 
   .theme-tile-label {

@@ -38,7 +38,7 @@ export function useFlipMenu(
 
   // on one of the flip pages? hold it so the active tab stays visible
   const held = hrefs.includes(pathname) && swipedOn !== pathname;
-  const showing = held ? pathname : hrefs[slot];
+  const showing = held ? pathname : hrefs[count ? slot % count : 0]; // the list can shrink (a page was deleted)
 
   // restarts on every flip, so a manual swipe gets the full interval before the next roll
   useEffect(() => {

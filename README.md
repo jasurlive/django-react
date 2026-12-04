@@ -18,8 +18,8 @@ Django REST backend + React/Vite frontend.
 ```
 back/            Django project
   config/           settings, root urls
-  apps/<name>/      one folder per Django app (users, blog, notes, gallery, resumes, reports, ...)
-                    + optional template apps: accounts, shop, bookings, activity, siteconfig, newsletter
+  apps/pages/       the page builder: page tree, fields, records (all rules live here)
+  apps/<name>/      users, dashboard, visitors, core
 front/           React + TypeScript + Vite
 bot/             Telegram bot (python-telegram-bot) + visitor alerts
 ```
@@ -32,16 +32,29 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 cp .env.example .env                                 # set SECRET_KEY
 python manage.py migrate
-python manage.py seed                                # optional: admin user from .env
-python manage.py loaddata blog_demo                  # optional: demo blog posts
+python manage.py ensure_superuser                    # login account from SUPERUSER_* in .env
+python manage.py seed                                # optional: demo Users row from ADMIN_* in .env
 python manage.py runserver                           # http://localhost:8000
 ```
 
-API: `/api/users/`, `/api/posts/`, `/api/tags/`, `/api/notes/`, `/api/uploads/`, `/api/resumes/`, `/api/reports/`, `/api/feedback/`, `/api/dashboard/`, `/api/visits/`, `/api/meta/`, `/api/health/` · Admin: `/admin/`
+**Login.** Every page and API call needs a login. `./run-app.sh` creates the superuser from
+`SUPERUSER_USERNAME` / `SUPERUSER_PASSWORD` in `back/.env` on first start (default `admin` / `admin12345`,
+change it before going live). Use it at `/login` and `/admin/`. It's created once and never overwritten:
+change the password with `python manage.py changepassword admin`.
 
-The backend owns the rules (validation, totals, allowed moves, limits); the frontend draws what it gets. The backend apps are worked examples of common Django patterns, see [back/README.md](back/README.md#example-apps-learn-by-reading).
+API: `/api/auth/login/`, `/api/auth/me/`, `/api/pages/`, `/api/uploads/<id>/`, `/api/fields/`, `/api/records/`, `/api/schema/`, `/api/users/`, `/api/dashboard/`, `/api/visits/`, `/api/health/` · Admin: `/admin/`
 
-Ready-to-use **template apps** (login tokens, shop, bookings, audit log, site settings, newsletter) are included but not used by the frontend. Delete the ones you don't need, see [back/README.md](back/README.md#template-apps).
+## Pages you build in the browser
+
+No screen is hard-coded. Create a page (**+ New page**), give it fields (text, number, date, dropdown,
+link to a record on another page, ...) with rules (required, min/max, regex, unique, ...), then fill it with
+records. Any page can hold **sub-pages**, and those can hold their own, with no depth limit: the sidebar
+shows the tree, each page shows its branches and breadcrumbs.
+
+The backend owns every rule: it cleans and validates each value, numbers records, keeps link titles in
+step, searches, sorts (numbers as numbers), exports CSV, refuses moves that would put a page inside itself
+and deletes that would leave links pointing at nothing. The frontend only draws what it gets. See
+[back/README.md](back/README.md#the-page-builder).
 
 ## Frontend
 
@@ -69,12 +82,14 @@ See [bot/README.md](bot/README.md#visitor-alerts-visitorpy) for visitor alerts.
 
 ```bash
 cd back
-mkdir apps/blog && python manage.py startapp blog apps/blog
+mkdir apps/billing && python manage.py startapp billing apps/billing
 ```
 
-1. In `apps/blog/apps.py` set `name = "apps.blog"`
-2. Add `"apps.blog"` to `INSTALLED_APPS` in `config/settings.py`
-3. Add `path("api/", include("apps.blog.urls"))` to `config/urls.py`
+1. In `apps/billing/apps.py` set `name = "apps.billing"`
+2. Add `"apps.billing"` to `INSTALLED_APPS` in `config/settings.py`
+3. Add `path("api/", include("apps.billing.urls"))` to `config/urls.py`
+
+Most screens don't need one: build them as pages in the browser.
 
 ## Model changed and something crashed?
 

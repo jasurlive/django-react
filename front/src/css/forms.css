@@ -1,4 +1,4 @@
-/* inputs, buttons, toolbars and the modal used by the editable pages (blog, notes, users, gallery, resume) */
+/* inputs, buttons, toolbars and the modal used by every editable page */
 
 /* ---------- buttons ---------- */
 
@@ -7,13 +7,13 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 38px;
-  padding: 0 0.9rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
   color: var(--text);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -41,9 +41,9 @@
 }
 
 .btn-sm {
-  min-height: 32px;
-  padding: 0 0.65rem;
-  font-size: 0.8rem;
+  min-height: 2.1rem;
+  padding: 0 0.7rem;
+  font-size: 0.82rem;
   border-radius: 8px;
 }
 
@@ -65,8 +65,8 @@
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 2.3rem;
+  height: 2.3rem;
   border-radius: 8px;
   color: var(--muted);
   cursor: pointer;
@@ -106,7 +106,7 @@
 
 .ui-form-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.75rem;
 }
 
@@ -125,19 +125,19 @@
 
 .ui-control {
   width: 100%;
-  min-height: 40px;
-  padding: 0.5rem 0.75rem;
+  min-height: 2.6rem;
+  padding: 0.5rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg-elev);
   color: var(--text);
   font: inherit;
-  font-size: 16px; /* 16px stops iOS from zooming in on focus */
+  font-size: max(16px, 0.95rem); /* never under 16px: stops iOS from zooming in on focus */
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 textarea.ui-control {
-  min-height: 90px;
+  min-height: 6rem;
   resize: vertical;
   line-height: 1.5;
 }
@@ -152,14 +152,14 @@ textarea.ui-control {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 40px;
-  font-size: 0.9rem;
+  min-height: 2.6rem;
+  font-size: 0.92rem;
   cursor: pointer;
 }
 
 .ui-check input {
-  width: 18px;
-  height: 18px;
+  width: 1.15rem;
+  height: 1.15rem;
   accent-color: var(--accent);
 }
 
@@ -194,8 +194,8 @@ textarea.ui-control {
 }
 
 .ui-toolbar .ui-search {
-  flex: 1 1 220px;
-  max-width: 360px;
+  flex: 1 1 14rem;
+  max-width: 30rem;
 }
 
 .ui-segmented {
@@ -208,8 +208,8 @@ textarea.ui-control {
 }
 
 .ui-segmented button {
-  min-height: 34px;
-  padding: 0 0.75rem;
+  min-height: 2.2rem;
+  padding: 0 0.8rem;
   border-radius: 8px;
   color: var(--muted);
   font-size: 0.82rem;
@@ -252,7 +252,7 @@ textarea.ui-control {
 /* ---------- modal (native <dialog>) ---------- */
 
 .ui-modal {
-  width: min(520px, calc(100vw - 2rem));
+  width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   margin: auto;
   padding: 0;
@@ -280,7 +280,7 @@ textarea.ui-control {
 }
 
 .ui-modal-title {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 600;
   color: var(--text-strong);
 }
@@ -302,7 +302,7 @@ textarea.ui-control {
 
   .ui-form-actions .btn {
     flex: 1;
-    min-height: 44px;
+    min-height: 2.75rem;
   }
 
   .ui-toolbar .ui-search {

@@ -1,41 +1,66 @@
 # run: python manage.py test apps.accounts
-from django.contrib.auth.hashers import make_password
-from django.core.cache import cache
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import override_settings
 from rest_framework.test import APITestCase
 
-from apps.users.models import Users
 
-
-class AuthApiTests(APITestCase):
+class LoginTests(APITestCase):
     def setUp(self):
-        cache.clear()  # login is throttled per IP
-        Users.objects.create(username="ann", password=make_password("old-pass-123"), firstname="Ann", surname="Lee", age=30)
+        self.user = get_user_model().objects.create_superuser("boss", "", "pass-12345")
 
-    def login(self, password="old-pass-123"):
-        return self.client.post("/api/auth/login/", {"username": "ann", "password": password}, format="json")
+    def login(self, password="pass-12345"):
+        return self.client.post("/api/auth/login/", {"username": "boss", "password": password}, format="json")
 
-    def test_login_and_me(self):
-        res = self.login()
-        self.assertEqual(res.status_code, 200)
-        self.assertNotIn("password", res.data["user"])
+    def test_api_needs_login(self):
+        self.assertEqual(self.client.get("/api/pages/").status_code, 401)
+        self.assertEqual(self.client.get("/api/health/").status_code, 200)  # stays public
 
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['token']}")
-        self.assertEqual(self.client.get("/api/auth/me/").data["username"], "ann")
-
-    def test_wrong_password(self):
+    def test_login_and_use_token(self):
         self.assertEqual(self.login("nope").status_code, 400)
+        token = self.login().data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        self.assertEqual(self.client.get("/api/auth/me/").data["username"], "boss")
+        self.assertEqual(self.client.get("/api/pages/").status_code, 200)
 
-    def test_me_needs_token(self):
+    def test_query_token_only_for_get(self):
+        token = self.login().data["token"]
+        self.assertEqual(self.client.get(f"/api/pages/?token={token}").status_code, 200)
+        self.assertEqual(self.client.post(f"/api/pages/?token={token}", {"title": "x"}, format="json").status_code, 401)
+
+    def test_password_change_ends_tokens(self):
+        token = self.login().data["token"]
+        self.user.set_password("another-pass-1")
+        self.user.save()
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 401)
-        self.client.credentials(HTTP_AUTHORIZATION="Bearer forged")
-        self.assertEqual(self.client.get("/api/auth/me/").status_code, 401)
 
-    def test_change_password_kills_old_token(self):
-        old = self.login().data["token"]
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {old}")
-        res = self.client.post("/api/auth/change-password/", {"old_password": "old-pass-123", "new_password": "a-much-better-one-9"}, format="json")
-        self.assertEqual(res.status_code, 200)
 
-        self.assertEqual(self.client.get("/api/auth/me/").status_code, 401)  # old token
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['token']}")
-        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)  # new token
+class EnsureSuperuserTests(APITestCase):
+    def test_created_once_from_env(self):
+        env = {"SUPERUSER_USERNAME": "root", "SUPERUSER_PASSWORD": "pw-123456", "SUPERUSER_EMAIL": "r@example.com"}
+        with self.settings(), override_env(env):
+            call_command("ensure_superuser", stdout=open("/dev/null", "w"))
+            call_command("ensure_superuser", stdout=open("/dev/null", "w"))
+        users = get_user_model().objects.filter(username="root")
+        self.assertEqual(users.count(), 1)
+        self.assertTrue(users[0].is_superuser and users[0].check_password("pw-123456"))
+
+
+class override_env:
+    def __init__(self, values):
+        self.values, self.saved = values, {}
+
+    def __enter__(self):
+        import os
+        for k, v in self.values.items():
+            self.saved[k] = os.environ.get(k)
+            os.environ[k] = v
+
+    def __exit__(self, *exc):
+        import os
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v

@@ -2,7 +2,10 @@
 
 .page-container {
   width: 100%;
-  padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
+  min-width: 0;
+  /* pages fill the area next to the menu; capped only on ultra-wide screens */
+  max-width: 1680px;
+  padding: clamp(1rem, 2.5vw, 2rem) clamp(0.85rem, 3vw, 2.75rem);
 }
 
 .page-center {
@@ -15,13 +18,14 @@
 }
 
 .page-title {
-  font-size: 1.25rem;
+  font-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.5rem);
   font-weight: 600;
+  line-height: 1.25;
   color: var(--text-strong);
 }
 
 .page-code {
-  font-size: 4rem;
+  font-size: clamp(3rem, 2rem + 4vw, 5rem);
   font-weight: 700;
   line-height: 1;
   color: var(--accent);
@@ -32,23 +36,16 @@
 }
 
 .page-button {
-  padding: 0.4rem 0.9rem;
+  min-height: 2.4rem;
+  padding: 0.4rem 1rem;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   transition: border-color 0.15s, color 0.15s;
 }
 
 .page-button:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
-
-.page-subtitle {
-  margin-top: 1.5rem;
-  margin-bottom: 0.75rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-strong);
 }

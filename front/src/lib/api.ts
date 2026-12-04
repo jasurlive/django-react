@@ -1,5 +1,7 @@
+import { clearSession, getToken } from './session'
+
 // tiny fetch wrapper: base URL from .env, JSON in/out, errors thrown as ApiError
-// token: saved by your login flow -> localStorage.setItem('token', '...')
+// token: from the login page (lib/session.ts); a 401 answer logs out, App then shows the login page
 
 export class ApiError extends Error {
   status: number
@@ -20,7 +22,7 @@ export async function api<T = unknown>(path: string, { body, headers, ...options
   // without this, requests hit the Vite dev server and get index.html back
   if (!baseUrl) throw new ApiError(0, 'VITE_API_URL is not set (copy .env.example to .env and restart npm run dev)')
 
-  const token = localStorage.getItem('token')
+  const token = getToken()
   // FormData (file uploads) goes as-is: the browser sets the multipart Content-Type + boundary
   const isForm = body instanceof FormData
 
@@ -44,6 +46,8 @@ export async function api<T = unknown>(path: string, { body, headers, ...options
   }
 
   if (!res.ok) {
+    // token expired or the password changed: back to the login page (not for the login call itself)
+    if (res.status === 401 && token) clearSession()
     // DRF sends {"detail": "..."} for most errors; our own views may send {"message": "..."}
     const body = data as { message?: string; detail?: string } | null
     const message = body?.detail ?? body?.message ?? `HTTP ${res.status}`
@@ -65,7 +69,13 @@ export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
-export const apiUrl = (path: string) => `${import.meta.env.VITE_API_URL}${path}`
+// a plain link to the API (<img src>, file and CSV downloads): those can't send headers, so the
+// login token rides along as ?token= (the server accepts it on GET only)
+export function apiUrl(path: string) {
+  const token = getToken()
+  const url = `${import.meta.env.VITE_API_URL}${path}`
+  return token ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : url
+}
 
 // shortcuts
 api.get = <T>(path: string, options?: Options) => api<T>(path, { ...options, method: 'GET' })

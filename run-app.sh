@@ -3,7 +3,8 @@
 # (http://localhost:1212) together. Ctrl+C stops both.
 #
 # First run sets things up: creates back/.venv, installs Python and npm
-# dependencies, copies .env.example -> .env, and applies migrations.
+# dependencies, copies .env.example -> .env, applies migrations and creates
+# the login superuser from SUPERUSER_* in back/.env.
 #
 # Usage: ./run-app.sh            # backend + frontend
 #        ./run-app.sh back       # backend only
@@ -44,6 +45,8 @@ setup_back() {
   fi
   echo "==> Applying migrations"
   .venv/bin/python manage.py migrate --noinput
+  # login account from SUPERUSER_* in back/.env (only created once, never overwritten)
+  .venv/bin/python manage.py ensure_superuser
 }
 
 setup_front() {

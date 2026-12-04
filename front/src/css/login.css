@@ -1,0 +1,55 @@
+/* login page: one centered card, full-width on phones */
+
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(1rem, 4vw, 2rem);
+  background:
+    radial-gradient(circle at 20% 15%, var(--accent-soft), transparent 45%),
+    var(--bg);
+}
+
+.login-card {
+  width: min(100%, 24rem);
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+}
+
+.login-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.25rem;
+}
+
+.login-logo {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.login-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login-input > svg {
+  position: absolute;
+  left: 0.8rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.login-input .ui-control {
+  padding-left: 2.3rem;
+}
+
+.login-submit {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+}
