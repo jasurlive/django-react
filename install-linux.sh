@@ -194,18 +194,15 @@ set_env "$ENV_FILE" DEBUG False
 set_env "$ENV_FILE" FRONTEND_URL /
 set_env "$ENV_FILE" STATIC_ROOT "$STATIC"
 set_env "$ENV_FILE" BEHIND_PROXY True   # trust nginx's X-Forwarded-Proto: https requests count as secure
-# The ports: exactly what back/.env says (defaults only if a line is missing).
+# The ports: exactly what back/.env says.
 port_from_env() {
-  local v; v="$(env_value "$ENV_FILE" "$1")"; v="${v:-$2}"
-  [[ "$v" =~ ^[0-9]+$ && "$v" -ge 1 && "$v" -le 65535 ]] || { echo "$1 in back/.env must be a port number, got: $v" >&2; exit 1; }
+  local v; v="$(env_value "$ENV_FILE" "$1")"
+  [[ "$v" =~ ^[0-9]+$ && "$v" -ge 1 && "$v" -le 65535 ]] || { echo "$1 in back/.env must be a port number, got: '$v'" >&2; exit 1; }
   echo "$v"
 }
-BACKEND_PORT="$(port_from_env BACKEND_PORT 8000)"
-FRONTEND_PORT="$(port_from_env FRONTEND_PORT 1212)"
+BACKEND_PORT="$(port_from_env BACKEND_PORT)"
+FRONTEND_PORT="$(port_from_env FRONTEND_PORT)"
 [[ "$BACKEND_PORT" != "$FRONTEND_PORT" ]] || { echo "BACKEND_PORT and FRONTEND_PORT in back/.env must differ (both $BACKEND_PORT)" >&2; exit 1; }
-# write them down, so back/.env shows which ports are in use
-set_env "$ENV_FILE" BACKEND_PORT "$BACKEND_PORT"
-set_env "$ENV_FILE" FRONTEND_PORT "$FRONTEND_PORT"
 # HTTPS on FRONTEND_PORT: added as True if the line is missing; False = plain http
 grep -q '^HTTPS=' "$ENV_FILE" || { printf '\n# install-linux.sh: https on FRONTEND_PORT (self-signed certificate), http:// there redirects to it. False = plain http\nHTTPS=True\n' >> "$ENV_FILE"; echo "    added HTTPS=True to back/.env"; }
 case "$(env_value "$ENV_FILE" HTTPS | tr '[:upper:]' '[:lower:]')" in

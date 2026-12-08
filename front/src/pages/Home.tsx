@@ -21,7 +21,7 @@ export default function Home() {
   return (
     <div className="page-container home">
       <div className="page-head">
-        <h1 className="page-title home-title ui-grow">{import.meta.env.VITE_APP_TITLE || t("menu.home")}</h1>
+        <h1 className="page-title home-title ui-grow">{t("menu.home")}</h1>
         <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
           <FiPlus /> {t("page.new")}
         </button>

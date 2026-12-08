@@ -41,7 +41,7 @@ From the repo root, `./run-app.sh` starts the backend and this frontend together
 ```bash
 npm install
 cp .env.example .env
-npm run dev          # http://localhost:1212
+npm run dev          # http://localhost:FRONTEND_PORT (from back/.env)
 ```
 
 Needs Node 20.19+ or 22.12+.
@@ -64,7 +64,7 @@ VITE_API_URL=http://localhost:8000/api
 ```
 
 - Backend must be running (`./run-app.sh` from the repo root, or `python manage.py runserver`).
-- Backend `.env` needs `CORS_ALLOWED_ORIGINS=http://localhost:1212` (`./run-app.sh` allows the dev frontend's port by itself).
+- Ports come from `back/.env` (`BACKEND_PORT`, `FRONTEND_PORT`); a localhost `VITE_API_URL` follows `BACKEND_PORT`.
 - Paths end with a slash: `api.get('/users/')`, not `'/users'`.
 - Restart `npm run dev` after editing `.env`.
 

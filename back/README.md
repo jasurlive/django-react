@@ -25,7 +25,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 cp .env.example .env                                 # set SECRET_KEY
 python manage.py migrate
-python manage.py runserver                           # http://localhost:8000
+python manage.py runserver                           # http://localhost:BACKEND_PORT
 python manage.py test apps                           # run the tests
 ```
 

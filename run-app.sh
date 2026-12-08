@@ -5,7 +5,7 @@
 #   backend   http://localhost:BACKEND_PORT   (manage.py runserver, DEBUG on)
 #   frontend  http://localhost:FRONTEND_PORT  (vite dev server, talks to the backend above)
 #
-# Ports come from back/.env (BACKEND_PORT, FRONTEND_PORT; default 8000 and 1212).
+# Ports come from back/.env (BACKEND_PORT, FRONTEND_PORT).
 #
 # Ctrl+C, closing the terminal, or one server crashing stops everything, the whole process
 # tree (runserver's reloader, vite's workers), and waits until both ports are free again.
@@ -60,12 +60,12 @@ need_env "$BACK/.env" "$BACK/.env.example"
 [[ -n "$(env_value "$BACK/.env" SECRET_KEY)" ]] || { echo "SECRET_KEY is empty in back/.env: set it (any long random string)." >&2; exit 1; }
 
 port_from_env() {
-  local v; v="$(env_value "$BACK/.env" "$1")"; v="${v:-$2}"
-  [[ "$v" =~ ^[0-9]+$ && "$v" -ge 1 && "$v" -le 65535 ]] || { echo "$1 in back/.env must be a port number, got: $v" >&2; exit 1; }
+  local v; v="$(env_value "$BACK/.env" "$1")"
+  [[ "$v" =~ ^[0-9]+$ && "$v" -ge 1 && "$v" -le 65535 ]] || { echo "$1 in back/.env must be a port number, got: '$v'" >&2; exit 1; }
   echo "$v"
 }
-BACKEND_PORT="$(port_from_env BACKEND_PORT 8000)"
-FRONTEND_PORT="$(port_from_env FRONTEND_PORT 1212)"
+BACKEND_PORT="$(port_from_env BACKEND_PORT)"
+FRONTEND_PORT="$(port_from_env FRONTEND_PORT)"
 [[ "$BACKEND_PORT" != "$FRONTEND_PORT" ]] || { echo "BACKEND_PORT and FRONTEND_PORT in back/.env must differ (both $BACKEND_PORT)" >&2; exit 1; }
 
 # "localhost": vite may listen on ::1 only, bash tries every address localhost has
@@ -229,15 +229,11 @@ remember() {  # PID [WINPID] -> the pidfile, for cleanup_stale after a hard kill
 if [[ "$MODE" == all || "$MODE" == back ]]; then
   setup_back
   echo "==> Backend:  http://localhost:$BACKEND_PORT"
-  # Local settings for this run only, back/.env is not changed: debug on, and the dev frontend's
-  # address allowed whatever FRONTEND_PORT is.
+  # for this run only, back/.env is not changed
   (
     cd "$BACK"
     export DEBUG=True
     export ALLOWED_HOSTS="127.0.0.1,localhost"
-    export CORS_ALLOWED_ORIGINS="http://localhost:$FRONTEND_PORT,http://127.0.0.1:$FRONTEND_PORT"
-    export CSRF_TRUSTED_ORIGINS="$CORS_ALLOWED_ORIGINS"
-    export FRONTEND_URL="http://localhost:$FRONTEND_PORT/"
     exec "$VENV_PY" manage.py runserver "127.0.0.1:$BACKEND_PORT"
   ) &
   PIDS+=($!); sleep 0.5; remember "$!"
@@ -248,8 +244,6 @@ if [[ "$MODE" == all || "$MODE" == front ]]; then
   echo "==> Frontend: http://localhost:$FRONTEND_PORT"
   (
     cd "$FRONT"
-    # with the backend started here, point the frontend at it (beats front/.env for this run)
-    [[ "$MODE" == all ]] && export VITE_API_URL="http://localhost:$BACKEND_PORT/api"
     # vite itself, not through npm: one process less between us and the port.
     # --strictPort: fail if the port is taken instead of quietly picking another one.
     if [[ -f node_modules/vite/bin/vite.js ]]; then

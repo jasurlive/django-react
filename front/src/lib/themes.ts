@@ -1,17 +1,7 @@
-// theme registry: light + dark are always on, the rest are "extra" themes
-// set VITE_ENABLE_EXTRA_THEMES=false in front/.env to turn the extras off
-// (colors live in css/theme.css; index.html reads the same env var before paint)
+// all themes (colors in css/theme.css; index.html keeps the same list to set the theme before paint)
+export const THEMES = ['light', 'dark', 'linen', 'matte', 'sage', 'hygge', 'spruce', 'fjord'] as const
 
-export const BASE_THEMES = ['light', 'dark'] as const
-export const EXTRA_THEMES = ['linen', 'matte', 'sage', 'hygge', 'spruce', 'fjord'] as const
-
-export type Theme = (typeof BASE_THEMES)[number] | (typeof EXTRA_THEMES)[number]
-
-export const EXTRA_THEMES_ENABLED = import.meta.env.VITE_ENABLE_EXTRA_THEMES !== 'false'
-
-export const THEMES: readonly Theme[] = EXTRA_THEMES_ENABLED
-  ? [...BASE_THEMES, ...EXTRA_THEMES]
-  : BASE_THEMES
+export type Theme = (typeof THEMES)[number]
 
 // dark themes go in the right column of the settings picker, the rest on the left
 const DARK: readonly Theme[] = ['dark', 'hygge', 'spruce', 'fjord']
