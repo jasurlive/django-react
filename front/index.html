@@ -4,13 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="arch.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Arch Build</title>
+    <title>React Build</title>
     <!-- set theme before first paint so dark mode doesn't flash light -->
     <script>
       try {
-        // %VITE_ENABLE_EXTRA_THEMES% is filled in by Vite from front/.env
-        var themes = ['light', 'dark']
-        if ('%VITE_ENABLE_EXTRA_THEMES%' !== 'false') themes.push('linen', 'matte', 'sage', 'hygge', 'spruce', 'fjord')
+        // same list as src/lib/themes.ts
+        var themes = ['light', 'dark', 'linen', 'matte', 'sage', 'hygge', 'spruce', 'fjord']
         var saved = localStorage.getItem('theme')
         document.documentElement.dataset.theme =
           themes.indexOf(saved) !== -1

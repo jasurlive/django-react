@@ -33,7 +33,7 @@ export default function Login() {
       <form className="login-card ui-form" onSubmit={submit}>
         <div className="login-head">
           <img src="/arch.png" alt="" className="login-logo" />
-          <h1 className="page-title">{import.meta.env.VITE_APP_TITLE || t("login.title")}</h1>
+          <h1 className="page-title">{t("login.title")}</h1>
         </div>
 
         <label className="ui-field">

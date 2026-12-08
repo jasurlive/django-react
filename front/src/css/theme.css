@@ -40,7 +40,6 @@
 }
 
 /* ---------- extra themes: calm scandinavian palettes ---------- */
-/* turn off with VITE_ENABLE_EXTRA_THEMES=false */
 
 /* warm off-white, oak/taupe accent */
 [data-theme='linen'] {
