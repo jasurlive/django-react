@@ -70,6 +70,7 @@ TEMPLATES = [
     },
 ]
 
+# PGHOST set -> PostgreSQL with the PG* values; PGHOST empty -> SQLite in back/db.sqlite3
 if os.getenv("PGHOST"):
     DATABASES = {
         "default": {
@@ -78,7 +79,11 @@ if os.getenv("PGHOST"):
             "USER": os.getenv("PGUSER"),
             "PASSWORD": os.getenv("PGPASSWORD"),
             "HOST": os.getenv("PGHOST"),
-            "OPTIONS": {"sslmode": "require"},
+            "PORT": os.getenv("PGPORT") or "5432",
+            # prefer: TLS when the server offers it (Neon and other clouds), plain on a local server.
+            # require = refuse without TLS, disable = never
+            "OPTIONS": {"sslmode": os.getenv("PGSSLMODE") or "prefer"},
+            "CONN_MAX_AGE": 60,  # reuse connections for a minute instead of one per request
         }
     }
 else:
@@ -102,6 +107,12 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+# collectstatic puts the admin's css/js here; nginx serves it at /static/ (install-linux.sh sets it)
+STATIC_ROOT = Path(os.getenv("STATIC_ROOT", BASE_DIR / "staticfiles"))
+
+# behind nginx (install-linux.sh): trust its X-Forwarded-Proto, so https requests count as secure
+if os.getenv("BEHIND_PROXY", "False").lower() == "true":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # files people attach to records (file fields). Served by /api/uploads/<id>/, never straight from this folder
 MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", BASE_DIR / "media"))

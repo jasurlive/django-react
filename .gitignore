@@ -41,3 +41,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# run-app.sh / install-linux.sh state
+.run-app.pids
+.install.env
+.sqlite2postgres.json
