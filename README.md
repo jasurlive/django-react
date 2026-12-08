@@ -24,13 +24,52 @@ front/           React + TypeScript + Vite
 bot/             Telegram bot (python-telegram-bot) + visitor alerts
 ```
 
+## Run locally
+
+Create the `.env` files first (the scripts never copy the examples for you):
+
+```bash
+cp back/.env.example back/.env     # set SECRET_KEY; BACKEND_PORT / FRONTEND_PORT if 8000 / 1212 are taken
+cp front/.env.example front/.env
+./run-app.sh                       # backend + frontend; ./run-app.sh back | front for one of them
+```
+
+`run-app.sh` is for local testing only (Django `runserver` + Vite dev server). Ctrl+C or closing the
+terminal stops everything, including the reloader and Vite's workers, and waits until both ports are
+free; leftovers of a run that was killed hard are stopped on the next start.
+
+## Install on a Linux server
+
+```bash
+git clone <repo> && cd django-react
+cp back/.env.example back/.env     # your production values: SECRET_KEY, SUPERUSER_PASSWORD, PG*, ports, HTTPS
+sudo bash install-linux.sh         # asks the service name, description and domain
+```
+
+It installs two services: `<name>-backend` (systemd, Django on daphne at `127.0.0.1:BACKEND_PORT`) and
+`<name>-frontend` (nginx on `FRONTEND_PORT`, serving the built React app and passing `/api`, `/admin`,
+`/static` to the backend; https with a self-signed certificate unless `HTTPS=False`). Run it again to
+update: it pulls from git, migrates, rebuilds and restarts with the same answers (`RECONFIGURE=1` to change them).
+
+## Database: SQLite or PostgreSQL
+
+`PGHOST` empty in `back/.env` = SQLite (`back/db.sqlite3`); set = PostgreSQL with `PGHOST`, `PGPORT`,
+`PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE`. To move existing SQLite data over: create the empty
+database, put its values in `back/.env`, then
+
+```bash
+back/sqlite2postgres.sh           # FORCE=1 to replace data PostgreSQL already holds
+```
+
+It copies every row, compares the counts table by table and leaves `db.sqlite3` as a backup.
+
 ## Backend
 
 ```bash
 cd back
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                                 # set SECRET_KEY
+cp .env.example .env                                 # set SECRET_KEY (and PG* for PostgreSQL)
 python manage.py migrate
 python manage.py ensure_superuser                    # login account from SUPERUSER_* in .env
 python manage.py seed                                # optional: demo Users row from ADMIN_* in .env

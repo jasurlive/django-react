@@ -36,7 +36,7 @@ per-field errors (`{"data": {"total": ["Must be at least 0."]}}`) under each inp
 
 ## Run
 
-From the repo root, `./run-app.sh` starts the backend and this frontend together (and installs everything on first run). Frontend only:
+From the repo root, `./run-app.sh` starts the backend and this frontend together for local testing (create `back/.env` and `front/.env` first; it installs everything else on first run). Frontend only:
 
 ```bash
 npm install
@@ -64,7 +64,7 @@ VITE_API_URL=http://localhost:8000/api
 ```
 
 - Backend must be running (`./run-app.sh` from the repo root, or `python manage.py runserver`).
-- Backend `.env` needs `CORS_ALLOWED_ORIGINS=http://localhost:1212`.
+- Backend `.env` needs `CORS_ALLOWED_ORIGINS=http://localhost:1212` (`./run-app.sh` allows the dev frontend's port by itself).
 - Paths end with a slash: `api.get('/users/')`, not `'/users'`.
 - Restart `npm run dev` after editing `.env`.
 
