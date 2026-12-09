@@ -34,6 +34,39 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
   outline-offset: 2px;
 }
 
+/* ---------- scrollbar: thin, themed ---------- */
+
+/* firefox (webkit browsers use the pseudo-elements below for full control) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
 #root {
   min-height: 100dvh;
   isolation: isolate;

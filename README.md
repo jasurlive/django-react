@@ -10,8 +10,8 @@
 
 Django REST backend + React/Vite frontend.
 
-<img width="60%" alt="image" src="https://github.com/user-attachments/assets/e626e48c-04ab-4bb2-ada0-0588dc80a63b" />
-<img width="30%" alt="image" src="https://github.com/user-attachments/assets/10a0311f-abca-4eb4-ab02-32677037fb40" />
+<img width="60%" alt="image" src="https://github.com/user-attachments/assets/a78f76ec-cb15-40dc-9295-dd167702c06f" />
+<img width="30%" alt="image" src="https://github.com/user-attachments/assets/6d9a4a65-7e2a-45ea-a7f3-6f8048cfd3c9" />
 
 ```
 back/     Django + DRF
