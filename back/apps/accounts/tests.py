@@ -47,6 +47,33 @@ class EnsureSuperuserTests(APITestCase):
         self.assertTrue(users[0].is_superuser and users[0].check_password("pw-123456"))
 
 
+class PasswordRulesTests(APITestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("pat", password="first-pass-2026")
+        self.client.force_authenticate(self.user)
+
+    def change(self, old, new):
+        return self.client.post("/api/auth/change-password/", {"old_password": old, "new_password": new}, format="json")
+
+    @override_settings(SIMPLE_PASSWORDS=False, PASSWORD_MIN_LENGTH=8)
+    def test_strict_rules(self):
+        from django.conf import settings
+        with self.settings(AUTH_PASSWORD_VALIDATORS=settings.STRICT_PASSWORD_VALIDATORS):
+            self.assertEqual(self.change("nope", "Good-pass-2027").status_code, 400)
+            self.assertIn("new_password", self.change("first-pass-2026", "1").data)
+            res = self.change("first-pass-2026", "Good-pass-2027")
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.data["token"])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Good-pass-2027"))
+
+    @override_settings(AUTH_PASSWORD_VALIDATORS=[], SIMPLE_PASSWORDS=True, PASSWORD_MIN_LENGTH=1)  # SIMPLE_PASSWORDS=True
+    def test_simple_passwords_accept_anything(self):
+        self.assertEqual(self.change("first-pass-2026", "1").status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("1"))
+        self.assertTrue(self.client.get("/api/auth/me/").data["password_rules"]["simple_passwords"])
+
 class override_env:
     def __init__(self, values):
         self.values, self.saved = values, {}

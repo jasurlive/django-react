@@ -13,6 +13,7 @@ import NotFound from "../NotFound";
 import FieldList from "./FieldList";
 import PageForm from "./PageForm";
 import RecordTable from "./RecordTable";
+import { confirmDialog } from "../../lib/confirm";
 
 // /p/<slug>: one user-made page. Breadcrumbs up the tree, its branches (sub-pages, add as many as you like),
 // then two tabs: Records (the data) and Fields (what each record holds)
@@ -36,7 +37,7 @@ export default function PageView() {
   async function remove() {
     if (!page) return;
     const text = t("page.deleteConfirm", { title: page.title, pages: page.branch.pages, records: page.branch.records });
-    if (!confirm(text)) return;
+    if (!(await confirmDialog({ title: t("page.delete"), text, confirmLabel: t("page.delete") }))) return;
     if (await action.run(() => api.delete(`/pages/${page.slug}/`).then(() => true))) {
       pagesChanged();
       navigate(page.breadcrumbs.length ? `/p/${page.breadcrumbs.at(-1)!.slug}` : "/");

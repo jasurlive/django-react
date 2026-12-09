@@ -1,144 +1,108 @@
-/* home overview: totals, one tile per top-level page, recently changed records */
+/* home page (pages/Home.tsx): stats, one tile per top-level page, recent records */
+
+.ui-link {
+  color: var(--accent);
+}
+
+.ui-link:hover {
+  text-decoration: underline;
+}
 
 
-.home-stats {
+.launchpad .ui-stats {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.launchpad .ui-card .ui-muted svg {
+  display: inline;
+  vertical-align: -2px;
+}
+
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+
+.tile {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  margin: -0.5rem 0 1rem;
-}
-
-.home-stats a {
-  color: inherit;
-}
-
-.home-stats b {
-  color: var(--text-strong);
-  font-variant-numeric: tabular-nums;
-}
-
-.home-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  gap: clamp(0.5rem, 1vw, 1rem);
-  margin-bottom: 1.5rem;
-}
-
-.home-tile {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas: "icon value" "label label";
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: clamp(0.85rem, 1.2vw, 1.15rem);
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 200px;
+  padding: 1.25rem;
+  cursor: pointer;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--bg-elev);
-  color: var(--text);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 
-.home-tile:active {
+.tile:active {
   transform: scale(0.98);
 }
 
-@media (hover: hover) {
-  .home-tile:hover {
-    border-color: var(--accent);
-  }
+.tile:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
 }
 
-.home-tile-icon {
-  grid-area: icon;
+.tile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.tile-icon {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 10px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 1.15rem;
+  font-size: 1.35rem;
 }
 
-.home-tile-value {
-  grid-area: value;
-  justify-self: end;
-  font-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.85rem);
+.tile-title {
+  margin-top: 0.5rem;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.tile-text {
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tile-count {
+  font-size: 1.9rem;
   font-weight: 700;
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
 
-.home-tile-label {
-  grid-area: label;
-  font-size: 0.85rem;
-  color: var(--muted);
+.launchpad-empty {
+  margin-top: 1.5rem;
 }
 
-.home-list-title {
-  margin-bottom: 0.6rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--text-strong);
+.feed-note {
+
+.launchpad a.ui-card {
+  transition: border-color 0.15s;
 }
 
-.home-list {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg-elev);
-  overflow: hidden;
-}
-
-.home-list li + li {
-  border-top: 1px solid var(--border);
-}
-
-.home-list a {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3.1rem;
-  padding: 0.5rem 1rem;
-  color: var(--text);
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .home-list a:hover {
-    background: var(--hover);
-  }
-}
-
-.home-item-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.home-item-date {
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-.home .ui-state {
-  margin-bottom: 1rem;
-}
-
-@media (max-width: 600px) {
-  .home-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .home-tile {
-    padding: 0.85rem;
-  }
-
-  .home-item-date {
-    display: none;
-  }
+.launchpad a.ui-card:hover {
+  border-color: var(--accent);
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api } from '../../lib/api'
 
-// generic GET for the Django API (base URL from VITE_API_URL, see lib/api.ts)
+// generic GET for the Django API (base URL: API_URL in lib/api.ts)
 // returns { data, loading, error, status, retry } (status: HTTP code of a failed request); refetches when `path` changes, `null` = don't fetch yet
 // the endpoint hooks next to this file wrap it with the right type and path
 export function useGet<T>(path: string | null) {

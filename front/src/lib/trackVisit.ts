@@ -18,5 +18,5 @@ export function trackVisit() {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       screen: `${screen.width}x${screen.height}`,
     })
-    .catch(() => {}) // backend down or VITE_API_URL unset: the site must still work
+    .catch(() => {}) // backend down: the site must still work
 }

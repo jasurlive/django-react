@@ -1,5 +1,6 @@
 import os
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
@@ -22,5 +23,5 @@ class Command(BaseCommand):
             return
         User.objects.create_superuser(username=username, email=email, password=password)
         self.stdout.write(self.style.SUCCESS(f"Superuser '{username}' created."))
-        if password in ("admin", "admin12345", "change-me") and os.getenv("DEBUG", "False").lower() != "true":
-            self.stdout.write(self.style.WARNING("The superuser has the example password: change it before going live."))
+        if not settings.DEBUG and (password in ("1", "1234", "admin", "admin12345", "change-me") or len(password) < 8):
+            self.stdout.write(self.style.WARNING("The superuser password is the example's or short: change it before going live."))

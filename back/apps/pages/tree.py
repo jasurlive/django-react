@@ -11,7 +11,7 @@ from .models import Page, Record
 
 class Tree:
     def __init__(self):
-        self.rows = {p["id"]: p for p in Page.objects.values("id", "parent_id", "slug", "title", "icon", "position")}
+        self.rows = {p["id"]: p for p in Page.objects.values("id", "parent_id", "slug", "title", "icon", "category", "position")}
         self.kids = {}
         for row in sorted(self.rows.values(), key=lambda r: (r["position"], r["id"])):
             self.kids.setdefault(row["parent_id"], []).append(row["id"])
@@ -53,6 +53,7 @@ def flat(tree=None):
     return [
         {
             "id": pid, "slug": tree.rows[pid]["slug"], "title": tree.rows[pid]["title"], "icon": tree.rows[pid]["icon"],
+            "category": tree.rows[pid]["category"],
             "parent": tree.rows[tree.rows[pid]["parent_id"]]["slug"] if tree.rows[pid]["parent_id"] else None,
             "depth": depth, "children_count": len(tree.children(pid)), "record_count": counts.get(pid, 0),
         }
@@ -108,3 +109,29 @@ def parent_options(page, tree=None):
         for pid, depth in tree.walk()
         if pid not in blocked
     ]
+
+
+def clean_category(value):
+    return " ".join(str(value or "").split())[:40]
+
+
+def rename_category(old, new):
+    """Every page in category `old` moves to `new` ("" = no category). Renaming onto an existing
+    category merges the two."""
+    return Page.objects.filter(category=clean_category(old)).update(category=clean_category(new))
+
+
+def reorder_categories(order):
+    """`order`: category names, first to last. The top-level pages are regrouped in that order (each keeps
+    its place inside its category); categories missing from `order` follow in their current order."""
+    if not isinstance(order, list):
+        raise ValidationError({"order": ["Send a list of category names."]})
+    with transaction.atomic():
+        tree = Tree()
+        roots = tree.children(None)
+        names = [clean_category(n) for n in order]
+        for pid in roots:  # the rest, by their first page
+            if tree.rows[pid]["category"] not in names:
+                names.append(tree.rows[pid]["category"])
+        rank = {name: i for i, name in enumerate(names)}
+        _renumber(sorted(roots, key=lambda pid: rank[tree.rows[pid]["category"]]))  # stable: keeps order inside

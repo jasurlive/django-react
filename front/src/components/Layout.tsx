@@ -1,22 +1,25 @@
-import { Outlet, useLocation } from "react-router";
-import Menu from "../shared/Menu";
-import ErrorBoundary from "./ErrorBoundary";
+import { Outlet, useLocation } from 'react-router'
+import Sidebar from './Sidebar'
+import MobileNav from './MobileNav'
+import ErrorBoundary from './ErrorBoundary'
+import { useSessionSync } from '../hooks/GET/useSessionSync'
 
-// every route renders inside this: navbar + page area
+// every signed-in route renders inside this: sidebar (desktop) or bottom bar (phones) + page area
 export default function Layout() {
-  const { pathname } = useLocation();
+  const { pathname } = useLocation()
+  useSessionSync()
 
   return (
-    <div className="with-menu">
-      <Menu />
+    <div className="shell">
+      <Sidebar />
+      <MobileNav />
 
-      {/* .menu-page = everything right of (desktop) / above (mobile) the navbar */}
-      <div className="menu-page">
+      <main className="shell-main">
         {/* key resets the error when you navigate to another page */}
         <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>
-      </div>
+      </main>
     </div>
-  );
+  )
 }
