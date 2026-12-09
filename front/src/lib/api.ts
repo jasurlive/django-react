@@ -1,7 +1,7 @@
-import { clearSession, getToken } from './session'
+import { clearSession, getToken } from './auth'
 
 // tiny fetch wrapper: base URL from .env, JSON in/out, errors thrown as ApiError
-// token: from the login page (lib/session.ts); a 401 answer logs out, App then shows the login page
+// token: from the login page (lib/auth.ts); a 401 answer logs out, App then shows the login page
 
 export class ApiError extends Error {
   status: number
@@ -17,18 +17,18 @@ export class ApiError extends Error {
 
 type Options = Omit<RequestInit, 'body'> & { body?: unknown }
 
-export async function api<T = unknown>(path: string, { body, headers, ...options }: Options = {}): Promise<T> {
-  const baseUrl = import.meta.env.VITE_API_URL
-  // without this, requests hit the Vite dev server and get index.html back
-  if (!baseUrl) throw new ApiError(0, 'VITE_API_URL is not set (copy .env.example to .env and restart npm run dev)')
+// "/api" (same origin: the dev server proxies it, nginx in production) or a full URL to another domain
+export const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 
+export async function api<T = unknown>(path: string, { body, headers, ...options }: Options = {}): Promise<T> {
   const token = getToken()
   // FormData (file uploads) goes as-is: the browser sets the multipart Content-Type + boundary
   const isForm = body instanceof FormData
 
-  const res = await fetch(`${baseUrl}${path}`, {
+  const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
+      Accept: 'application/json',
       ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
       ...headers,
@@ -50,7 +50,8 @@ export async function api<T = unknown>(path: string, { body, headers, ...options
     if (res.status === 401 && token) clearSession()
     // DRF sends {"detail": "..."} for most errors; our own views may send {"message": "..."}
     const body = data as { message?: string; detail?: string } | null
-    const message = body?.detail ?? body?.message ?? `HTTP ${res.status}`
+    const message =
+      body?.detail ?? body?.message ?? (res.status >= 500 ? 'The server had a problem. Try again in a moment.' : `HTTP ${res.status}`)
     throw new ApiError(res.status, message, data)
   }
 
@@ -66,6 +67,7 @@ export function errorText(err: unknown): string {
     })
     if (parts.length) return parts.join(' · ')
   }
+  if (err instanceof TypeError) return "Can't reach the server. Check your connection."
   return err instanceof Error ? err.message : String(err)
 }
 
@@ -73,7 +75,7 @@ export function errorText(err: unknown): string {
 // login token rides along as ?token= (the server accepts it on GET only)
 export function apiUrl(path: string) {
   const token = getToken()
-  const url = `${import.meta.env.VITE_API_URL}${path}`
+  const url = `${API_URL}${path}`
   return token ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : url
 }
 
@@ -83,3 +85,11 @@ api.post = <T>(path: string, body?: unknown, options?: Options) => api<T>(path, 
 api.put = <T>(path: string, body?: unknown, options?: Options) => api<T>(path, { ...options, method: 'PUT', body })
 api.patch = <T>(path: string, body?: unknown, options?: Options) => api<T>(path, { ...options, method: 'PATCH', body })
 api.delete = <T>(path: string, options?: Options) => api<T>(path, { ...options, method: 'DELETE' })
+
+// per-input errors: {"new_password": ["..."]} -> {new_password: "..."}; `nested` reads e.g. {"data": {...}}
+export function fieldErrors(err: unknown, nested?: string): Record<string, string> {
+  if (!(err instanceof ApiError) || !err.data || typeof err.data !== 'object') return {}
+  const source = (nested ? (err.data as Record<string, unknown>)[nested] : err.data) as Record<string, unknown> | undefined
+  if (!source || typeof source !== 'object') return {}
+  return Object.fromEntries(Object.entries(source).map(([key, msgs]) => [key, Array.isArray(msgs) ? msgs.join(' ') : String(msgs)]))
+}

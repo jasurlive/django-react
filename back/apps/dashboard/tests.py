@@ -11,5 +11,5 @@ class DashboardTests(Api):
         data = self.client.get("/api/dashboard/").data
         self.assertEqual(data["pages"], 2)
         self.assertEqual(data["records"], 1)
-        self.assertEqual(data["roots"], [{"slug": a, "title": "A", "icon": "folder", "pages": 1, "records": 1}])
+        self.assertEqual(data["roots"], [{"slug": a, "title": "A", "icon": "folder", "category": "", "pages": 1, "records": 1}])
         self.assertEqual(data["recent"][0]["page"]["slug"], b)

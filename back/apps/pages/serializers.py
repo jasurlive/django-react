@@ -110,7 +110,7 @@ class PageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Page
-        fields = ["id", "slug", "title", "description", "icon", "parent", "title_field"]
+        fields = ["id", "slug", "title", "description", "icon", "category", "parent", "title_field"]
         read_only_fields = ["slug"]
 
     def validate_title(self, value):
@@ -118,6 +118,9 @@ class PageSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError("Give the page a name.")
         return value
+
+    def validate_category(self, value):
+        return tree.clean_category(value)
 
     def validate(self, data):
         if self.instance:

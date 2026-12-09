@@ -7,6 +7,7 @@ import { useLocale } from "../hooks/LOCAL/useLocale";
 import { api } from "../lib/api";
 import Modal from "../shared/Modal";
 import { EmptyState, ErrorState, Skeleton } from "../shared/States";
+import { confirmDialog } from "../lib/confirm";
 
 // users manager: search, add, edit, delete. data: /api/users/
 export default function Users() {
@@ -19,7 +20,7 @@ export default function Users() {
   const [form, setForm] = useState<User | "new" | null>(null);
 
   async function remove(u: User) {
-    if (!confirm(t("common.confirmDelete"))) return;
+    if (!(await confirmDialog({ text: t("common.confirmDelete") }))) return;
     if (await action.run(() => api.delete(`/users/${u.id}/`).then(() => true))) retry();
   }
 

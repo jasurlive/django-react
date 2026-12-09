@@ -34,6 +34,7 @@ export type PageNode = {
   slug: string
   title: string
   icon: string
+  category: string // groups the top-level pages ("" = none)
   parent: string | null
   depth: number
   children_count: number
@@ -46,6 +47,7 @@ export type PageDetail = {
   title: string
   description: string
   icon: string
+  category: string
   parent: string | null
   title_field: string
   title_key: string | null
@@ -89,6 +91,6 @@ export type Dashboard = {
   pages: number
   records: number
   users: number
-  roots: { slug: string; title: string; icon: string; pages: number; records: number }[]
+  roots: { slug: string; title: string; icon: string; category: string; pages: number; records: number }[]
   recent: { id: number; title: string; page: { slug: string; title: string }; updated: string }[]
 }

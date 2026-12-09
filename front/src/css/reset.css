@@ -8,12 +8,8 @@
   padding: 0;
 }
 
-/* fluid root size: 16px on phones, grows to 18px on big screens; every rem scales with it
-   (rem-based so a larger browser default font is respected too) */
 html {
-  font-size: clamp(1rem, 0.875rem + 0.25vw, 1.125rem);
   -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 
 body {

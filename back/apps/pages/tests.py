@@ -64,6 +64,40 @@ class TreeTests(Api):
         self.client.post(f"/api/pages/{c}/move/", {"index": 0}, format="json")
         self.assertEqual([r["slug"] for r in self.client.get("/api/pages/").data], [c, a, b])
 
+    def test_builder_moves(self):
+        # the calls front/src/pages/Builder.tsx makes: indent, outdent, drop before another page
+        a, b, c = self.page("A"), self.page("B"), self.page("C")
+        tree = lambda: [(r["slug"], r["parent"]) for r in self.client.get("/api/pages/").data]  # noqa: E731
+        move = lambda slug, body: self.client.post(f"/api/pages/{slug}/move/", body, format="json")  # noqa: E731
+
+        self.assertEqual(move(b, {"parent": a}).status_code, 200)  # indent: last inside the page above
+        self.assertEqual(tree(), [(a, None), (b, a), (c, None)])
+        move(b, {"parent": None, "index": 1})  # outdent: right after its old parent
+        self.assertEqual(tree(), [(a, None), (b, None), (c, None)])
+        move(c, {"parent": None, "index": 0})  # drop C before A (index among siblings without C)
+        self.assertEqual(tree(), [(c, None), (a, None), (b, None)])
+        move(a, {"parent": None, "index": 2})  # drag A down to the end of the top level
+        self.assertEqual(tree(), [(c, None), (b, None), (a, None)])
+
+    def test_categories(self):
+        a = self.page("A", category="  Sales ")
+        b = self.page("B", category="Stock")
+        c = self.page("C", category="Sales")
+        rows = lambda: [(r["slug"], r["category"]) for r in self.client.get("/api/pages/").data]  # noqa: E731
+        self.assertEqual(rows(), [(a, "Sales"), (b, "Stock"), (c, "Sales")])  # cleaned
+
+        # reorder: Stock first; inside a category the pages keep their order
+        res = self.client.post("/api/pages/categories/reorder/", {"order": ["Stock"]}, format="json")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(rows(), [(b, "Stock"), (a, "Sales"), (c, "Sales")])
+
+        # rename (onto an existing name merges), then edit one page's category
+        self.client.post("/api/pages/categories/rename/", {"old": "Sales", "new": "Selling"}, format="json")
+        self.assertEqual(rows(), [(b, "Stock"), (a, "Selling"), (c, "Selling")])
+        self.client.patch(f"/api/pages/{c}/", {"category": ""}, format="json")
+        self.assertEqual(rows()[2], (c, ""))
+        self.assertEqual(self.client.post("/api/pages/categories/reorder/", {"order": "x"}, format="json").status_code, 400)
+
     def test_delete_removes_branch(self):
         a = self.page("A")
         b = self.page("B", a)

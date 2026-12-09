@@ -16,7 +16,7 @@ class DashboardView(APIView):  # APIView: you write get/post yourself, no serial
         roots = [
             {
                 "slug": tree.rows[pid]["slug"], "title": tree.rows[pid]["title"], "icon": tree.rows[pid]["icon"],
-                "pages": len(branch) - 1, "records": sum(counts.get(p, 0) for p in branch),
+                "category": tree.rows[pid]["category"], "pages": len(branch) - 1, "records": sum(counts.get(p, 0) for p in branch),
             }
             for pid in tree.children(None)
             for branch in [tree.branch(pid)]

@@ -28,6 +28,9 @@ class Page(TimeStampedModel):
     title = models.CharField(max_length=80)
     description = models.CharField(max_length=300, blank=True)
     icon = models.CharField(max_length=20, default="folder", choices=[(i, i) for i in ICONS])
+    # groups the top-level pages in the sidebar, on the home page and in the builder ("" = no category).
+    # The categories' order is the order of their first page (tree.reorder_categories)
+    category = models.CharField(max_length=40, blank=True)
     position = models.PositiveIntegerField(default=0)  # order among its siblings
     title_field = models.CharField(max_length=50, blank=True, help_text="Key of the field that names a record; empty = first text field")
     next_number = models.PositiveIntegerField(default=1, editable=False)

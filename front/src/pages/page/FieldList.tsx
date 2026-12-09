@@ -9,6 +9,7 @@ import type { MessageKey } from "../../locales";
 import Modal from "../../shared/Modal";
 import { EmptyState } from "../../shared/States";
 import FieldEditor from "./FieldEditor";
+import { confirmDialog } from "../../lib/confirm";
 
 // the page's fields in form order: add, edit, move, delete. Deleting a field also removes its values
 // from every record (the server does it, see services.delete_field)
@@ -25,7 +26,7 @@ export default function FieldList({ page }: { page: PageDetail }) {
   }
 
   async function remove(field: FieldDef) {
-    if (!confirm(t("common.confirmDelete"))) return;
+    if (!(await confirmDialog({ text: t("common.confirmDelete") }))) return;
     if (await action.run(() => api.delete(`/fields/${field.id}/`).then(() => true))) pagesChanged();
   }
 

@@ -148,12 +148,15 @@ if [[ ! -f "$ENV_FILE" ]]; then
   echo "  cp back/.env.example back/.env && nano back/.env" >&2
   echo "  SECRET_KEY          a new random one, e.g. $(new_key)" >&2
   echo "  SUPERUSER_PASSWORD  your admin login" >&2
+  echo "  SIMPLE_PASSWORDS    False on a real server (True accepts any password)" >&2
   echo "  PG*                 your PostgreSQL (PGHOST empty = SQLite in back/db.sqlite3)" >&2
   echo "  BACKEND_PORT, FRONTEND_PORT, HTTPS" >&2
   exit 1
 fi
-if [[ "$(env_value "$ENV_FILE" SECRET_KEY)" =~ ^(|replace-with-a-new-secret-key)$ ]]; then
-  echo "SECRET_KEY in back/.env is empty or still the example's placeholder. Set a new random one, e.g.:" >&2
+SECRET="$(env_value "$ENV_FILE" SECRET_KEY)"
+if [[ -z "$SECRET" || "$SECRET" == replace-* || ${#SECRET} -lt 50 ]]; then
+  # (Django refuses to start with DEBUG=False otherwise)
+  echo "SECRET_KEY in back/.env is empty, too short or still the example's placeholder. Set a new random one, e.g.:" >&2
   echo "  SECRET_KEY=$(new_key)" >&2
   exit 1
 fi
@@ -193,7 +196,6 @@ sed -i 's/\r$//' "$ENV_FILE"
 set_env "$ENV_FILE" DEBUG False
 set_env "$ENV_FILE" FRONTEND_URL /
 set_env "$ENV_FILE" STATIC_ROOT "$STATIC"
-set_env "$ENV_FILE" BEHIND_PROXY True   # trust nginx's X-Forwarded-Proto: https requests count as secure
 # The ports: exactly what back/.env says.
 port_from_env() {
   local v; v="$(env_value "$ENV_FILE" "$1")"
@@ -211,6 +213,8 @@ case "$(env_value "$ENV_FILE" HTTPS | tr '[:upper:]' '[:lower:]')" in
   *) echo "HTTPS in back/.env must be True or False, got: $(env_value "$ENV_FILE" HTTPS)" >&2; exit 1 ;;
 esac
 PORT_SUFFIX=""; [[ "$FRONTEND_PORT" == "$DEFAULT_PORT" ]] || PORT_SUFFIX=":$FRONTEND_PORT"
+# Django's https-only parts (redirect, secure cookies, HSTS) follow it: on plain http they would lock you out
+if [[ -n "$USE_HTTPS" ]]; then set_env "$ENV_FILE" SECURE_SSL_REDIRECT True; else set_env "$ENV_FILE" SECURE_SSL_REDIRECT False; fi
 
 if [[ -n "$DOMAIN" ]]; then
   set_env "$ENV_FILE" ALLOWED_HOSTS "$DOMAIN,127.0.0.1,localhost"
@@ -274,7 +278,7 @@ cd "$FRONT"
 # front/.env is optional here (never copied from the example): the build gets VITE_API_URL
 # below, the other VITE_* keep their defaults unless you wrote a front/.env
 as_user npm ci --no-audit --no-fund
-# same address as the page: nginx sends /api to the backend
+# same address as the page: nginx sends /api to the backend (one origin, no CORS)
 # nginx serves front/dist as is: after a change, "npm run build" in front/ is live at once
 as_user env VITE_API_URL=/api npm run build
 
@@ -321,6 +325,9 @@ listen_line() {
 
 # the same app on http and https
 LOCATIONS="    client_max_body_size 25m;   # file uploads
+    server_tokens off;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
 
     root $DIST;
     index index.html;
@@ -332,8 +339,15 @@ LOCATIONS="    client_max_body_size 25m;   # file uploads
     # built files have a hash in their name, so they can be cached for good
     location /assets/ { expires 1y; add_header Cache-Control \"public, immutable\"; }
 
-    # React routes (/login, /pages/..., ...) all load index.html
-    location / { try_files \$uri \$uri/ /index.html; }"
+    # React routes (/login, /p/..., ...) all load index.html. The CSP keeps injected scripts
+    # from running (login tokens live in localStorage)
+    location / {
+        try_files \$uri \$uri/ /index.html;
+        add_header Cache-Control \"no-cache\";
+        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'\" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy same-origin always;
+    }"
 
 {
   echo "# $DESCRIPTION (frontend). Written by install-linux.sh; running it again overwrites this file."
@@ -419,8 +433,9 @@ echo "  Logs:     journalctl -u $BACKEND_SERVICE -f"
 echo "  Restart:  sudo systemctl restart $BACKEND_SERVICE"
 echo "  Update:   sudo bash install-linux.sh   (pulls from git, keeps your data)"
 echo "  Frontend: cd $FRONT && VITE_API_URL=/api npm run build   (nginx serves dist/ directly, no restart)"
-if [[ "$(env_value "$ENV_FILE" SUPERUSER_PASSWORD)" == admin12345 ]]; then
+ADMIN_PW="$(env_value "$ENV_FILE" SUPERUSER_PASSWORD)"
+if [[ "$ADMIN_PW" =~ ^(1|1234|admin|admin12345)$ || ${#ADMIN_PW} -lt 8 ]]; then
   echo
-  echo "  The admin password is still the default (admin12345). Change it:"
+  echo "  The admin password is still the example's or too short. Change it in the app (Settings), or:"
   echo "    cd $BACK && .venv/bin/python manage.py changepassword $(env_value "$ENV_FILE" SUPERUSER_USERNAME)"
 fi

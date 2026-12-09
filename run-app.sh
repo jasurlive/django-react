@@ -3,7 +3,7 @@
 # For a real server use install-linux.sh (daphne + nginx as services).
 #
 #   backend   http://localhost:BACKEND_PORT   (manage.py runserver, DEBUG on)
-#   frontend  http://localhost:FRONTEND_PORT  (vite dev server, talks to the backend above)
+#   frontend  http://localhost:FRONTEND_PORT  (vite dev server, proxies /api /admin /static to the backend above)
 #
 # Ports come from back/.env (BACKEND_PORT, FRONTEND_PORT).
 #
@@ -18,7 +18,7 @@
 #
 # Usage: ./run-app.sh            # backend + frontend
 #        ./run-app.sh back       # backend only
-#        ./run-app.sh front      # frontend only (uses VITE_API_URL from front/.env)
+#        ./run-app.sh front      # frontend only (proxies to BACKEND_PORT)
 
 set -euo pipefail
 

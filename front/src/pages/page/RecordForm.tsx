@@ -4,6 +4,7 @@ import { useLocale } from "../../hooks/LOCAL/useLocale";
 import { ApiError, api, errorText } from "../../lib/api";
 import type { FieldDef, RecordRow } from "../../lib/types";
 import FieldInput from "./FieldInput";
+import { confirmDialog } from "../../lib/confirm";
 
 // add or edit one record. The form is drawn from the page's fields; the server validates the values
 // and answers {"data": {"<key>": ["message"]}}, shown under each input
@@ -44,8 +45,8 @@ export default function RecordForm({ slug, fields, record, onSaved, onCancel }: 
     run(() => (record ? api.put(`/records/${record.id}/`, body) : api.post(`/pages/${slug}/records/`, body)));
   }
 
-  function remove() {
-    if (record && confirm(t("common.confirmDelete"))) run(() => api.delete(`/records/${record.id}/`));
+  async function remove() {
+    if (record && (await confirmDialog({ text: t("common.confirmDelete") }))) run(() => api.delete(`/records/${record.id}/`));
   }
 
   return (

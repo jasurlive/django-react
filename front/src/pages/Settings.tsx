@@ -1,21 +1,22 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { FiCheck, FiLogOut, FiMaximize, FiMinimize, FiUser } from "react-icons/fi";
 import { useTheme } from "../hooks/LOCAL/useTheme";
 import { useFullscreen } from "../hooks/LOCAL/useFullscreen";
-import { useSession } from "../hooks/LOCAL/useSession";
 import { useLocale } from "../hooks/LOCAL/useLocale";
+import { api, errorText, fieldErrors } from "../lib/api";
+import { clearSession, setSession, useAuth, type User } from "../lib/auth";
 import { isDarkTheme, type Theme } from "../lib/themes";
 import { LOCALES, LOCALE_CODES, type MessageKey } from "../locales";
 import { THEME_ICONS } from "../shared/ThemeIcons";
 import "../css/settings.css";
 
-// how to use the app: keep in sync when you add shortcuts (see Menu.tsx) or features. texts live in locales/
-// 1–9: number keys open the sidebar items in order, 0 = Settings (Menu.tsx)
+// how to use the app: keep in sync with the shortcuts in components/Sidebar.tsx. texts live in locales/
 const SHORTCUTS: { keys: string[]; action: MessageKey }[] = [
   { keys: ["Ctrl", "J"], action: "settings.shortcut.theme" },
   { keys: ["`"], action: "settings.shortcut.sidebar" },
+  { keys: ["Space"], action: "settings.shortcut.sidebar" },
   { keys: ["Esc"], action: "settings.shortcut.fullscreen" },
-  { keys: ["1–0"], action: "settings.shortcut.pages" },
 ];
 
 const TIPS: MessageKey[] = [
@@ -56,11 +57,74 @@ function ThemeTile({ t, label, active, onPick }: { t: Theme; label: string; acti
   );
 }
 
+// SIMPLE_PASSWORDS in back/.env decides the rules; the server checks them, the hint only explains
+function ChangePassword() {
+  const { t } = useLocale();
+  const { user } = useAuth();
+  const rules = user?.password_rules;
+  const [oldPassword, setOld] = useState("");
+  const [newPassword, setNew] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [done, setDone] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErrors({});
+    setDone(false);
+    try {
+      const res = await api.post<{ token: string; user: User }>("/auth/change-password/", {
+        old_password: oldPassword,
+        new_password: newPassword,
+      });
+      setSession({ token: res.token, user: { ...res.user, password_rules: rules } }); // the old token stopped working
+      setOld("");
+      setNew("");
+      setDone(true);
+    } catch (err) {
+      const fields = fieldErrors(err);
+      setErrors(Object.keys(fields).length ? fields : { new_password: errorText(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="settings-card ui-form" onSubmit={submit}>
+      <div className="ui-form-row">
+        <label className="ui-field">
+          <span>{t("account.currentPassword")}</span>
+          <input className="ui-control" type="password" autoComplete="current-password" required value={oldPassword} onChange={(e) => setOld(e.target.value)} />
+          {errors.old_password && <small className="ui-field-error">{errors.old_password}</small>}
+        </label>
+        <label className="ui-field">
+          <span>{t("account.newPassword")}</span>
+          <input className="ui-control" type="password" autoComplete="new-password" required minLength={rules?.password_min_length ?? 1} value={newPassword} onChange={(e) => setNew(e.target.value)} />
+          {rules && (
+            <small className="ui-hint">
+              {rules.simple_passwords ? t("account.simplePasswords") : t("account.strictPasswords", { n: rules.password_min_length })}
+            </small>
+          )}
+          {(errors.new_password || errors.detail) && <small className="ui-field-error">{errors.new_password || errors.detail}</small>}
+        </label>
+      </div>
+      {done && <p className="ui-hint" role="status">{t("account.passwordChanged")}</p>}
+      <div className="ui-form-actions">
+        <button className="btn btn-primary" disabled={busy || !oldPassword || !newPassword}>
+          {busy ? t("common.saving") : t("account.changePassword")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function Settings() {
   const { theme, setTheme, themes } = useTheme();
   const { fullscreen, toggleFullscreen, supported } = useFullscreen();
   const { locale, setLocale, t } = useLocale();
-  const { session, logout } = useSession();
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   const groups = [
     { label: t("settings.light"), list: themes.filter((th) => !isDarkTheme(th)) },
@@ -69,10 +133,10 @@ export default function Settings() {
 
   return (
     <div className="page-container settings">
-      {/* title left, language switch top right */}
+      {/* title left, language switch top right (once there are two languages) */}
       <header className="settings-head">
         <h1 className="page-title">{t("settings.title")}</h1>
-        <div role="radiogroup" aria-label={t("settings.language")} className="lang-list">
+        {LOCALE_CODES.length > 1 && <div role="radiogroup" aria-label={t("settings.language")} className="lang-list">
           {LOCALE_CODES.map((code) => {
             const { name, flag: Flag } = LOCALES[code];
             return (
@@ -92,10 +156,24 @@ export default function Settings() {
               </button>
             );
           })}
-        </div>
+        </div>}
       </header>
 
-      <Section title={t("settings.theme")} className="settings-wide">
+      <Section title={t("account.title")}>
+        <div className="settings-card settings-account">
+          <span className="settings-switch-icon"><FiUser /></span>
+          <span className="ui-grow">
+            <strong>{user?.username ?? "—"}</strong>
+            <small className="ui-hint"> · {t("account.signedIn")}</small>
+          </span>
+          <button type="button" className="btn btn-sm" onClick={() => { clearSession(); navigate("/login"); }}>
+            <FiLogOut /> {t("account.logout")}
+          </button>
+        </div>
+        <ChangePassword />
+      </Section>
+
+      <Section title={t("settings.theme")}>
         <div role="radiogroup" aria-label={t("settings.theme")} className="settings-card theme-groups">
           {groups.map((g) => (
             <div key={g.label}>
@@ -135,19 +213,6 @@ export default function Settings() {
         ) : (
           <p className="settings-card page-text">{t("settings.fullscreenUnsupported")}</p>
         )}
-      </Section>
-
-      <Section title={t("account.title")}>
-        <div className="settings-card settings-account">
-          <span className="settings-switch-icon"><FiUser /></span>
-          <span className="ui-grow">
-            {session?.user?.username ?? "—"}
-            <small className="ui-hint">{t("account.signedIn")}</small>
-          </span>
-          <button type="button" className="btn btn-sm" onClick={logout}>
-            <FiLogOut /> {t("account.logout")}
-          </button>
-        </div>
       </Section>
 
       <Section title={t("settings.shortcuts")} className="settings-shortcuts">

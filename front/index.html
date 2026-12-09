@@ -2,23 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="arch.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>React Build</title>
-    <!-- set theme before first paint so dark mode doesn't flash light -->
-    <script>
-      try {
-        // same list as src/lib/themes.ts
-        var themes = ['light', 'dark', 'linen', 'matte', 'sage', 'hygge', 'spruce', 'fjord']
-        var saved = localStorage.getItem('theme')
-        document.documentElement.dataset.theme =
-          themes.indexOf(saved) !== -1
-            ? saved
-            : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-      } catch {}
-    </script>
+    <meta name="theme-color" content="#5d7a91" />
+    <title>django-react</title>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
+    <noscript>This app needs JavaScript.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>

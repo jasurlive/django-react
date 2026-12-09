@@ -3,11 +3,13 @@ the frontend only draws the answers.
 
   GET    /api/schema/                         field types, validators, icons (the field editor is drawn from it)
   GET    /api/pages/                          every page in menu order: depth, parent, sizes
-  POST   /api/pages/                          {title, parent?, icon?, description?} (parent = a slug: sub-page)
+  POST   /api/pages/                          {title, parent?, icon?, description?, category?} (parent = a slug: sub-page)
   GET    /api/pages/<slug>/                   page + breadcrumbs, sub-pages, fields, where it may move
-  PATCH  /api/pages/<slug>/                   {title?, description?, icon?, title_field?}
+  PATCH  /api/pages/<slug>/                   {title?, description?, icon?, category?, title_field?}
   DELETE /api/pages/<slug>/                   the page and its whole branch
   POST   /api/pages/<slug>/move/              {parent: slug|null, index?}
+  POST   /api/pages/categories/rename/        {old, new} (category of the top-level pages, "" = none)
+  POST   /api/pages/categories/reorder/       {order: [category names]}
   POST   /api/pages/<slug>/fields/            add a field
   POST   /api/pages/<slug>/fields/reorder/    {order: [field ids]}
   GET    /api/pages/<slug>/records/           ?q= &sort=<key>|-<key>|number|title|updated &page= &page_size=
@@ -102,6 +104,18 @@ class PageViewSet(viewsets.ModelViewSet):
             "index": siblings.index(page.pk),
             "siblings": len(siblings),
         }
+
+    @action(detail=False, methods=["post"], url_path="categories/rename")
+    def rename_category(self, request):
+        """{old, new}: every page in `old` goes to `new` ("" = no category)."""
+        changed = tree.rename_category(request.data.get("old", ""), request.data.get("new", ""))
+        return Response({"changed": changed, "pages": tree.flat()})
+
+    @action(detail=False, methods=["post"], url_path="categories/reorder")
+    def reorder_categories(self, request):
+        """{order: [names]}: the top-level pages regrouped in that category order."""
+        tree.reorder_categories(request.data.get("order"))
+        return Response(tree.flat())
 
     @action(detail=True, methods=["post"])
     def move(self, request, slug=None):

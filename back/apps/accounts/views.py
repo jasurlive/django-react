@@ -1,4 +1,7 @@
+from django.conf import settings
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
@@ -16,6 +19,11 @@ def _user(user):
     return {"id": user.pk, "username": user.get_username(), "is_superuser": user.is_superuser}
 
 
+def password_rules():
+    """What the password inputs tell people (SIMPLE_PASSWORDS in back/.env)."""
+    return {"simple_passwords": settings.SIMPLE_PASSWORDS, "password_min_length": settings.PASSWORD_MIN_LENGTH}
+
+
 @api_view(["POST"])
 @permission_classes([AllowAny])
 @throttle_classes([LoginThrottle])
@@ -30,4 +38,24 @@ def login(request):
 
 @api_view(["GET"])
 def me(request):
-    return Response(_user(request.user))
+    return Response({**_user(request.user), "password_rules": password_rules()})
+
+
+@api_view(["POST"])
+@throttle_classes([LoginThrottle])
+def change_password(request):
+    """{"old_password", "new_password"} -> a new token (the old ones stop working, other devices are signed out)."""
+    user = request.user
+    old = str(request.data.get("old_password", ""))
+    new = str(request.data.get("new_password", ""))
+    if not user.check_password(old):
+        raise serializers.ValidationError({"old_password": ["Wrong password."]})
+    if not new:
+        raise serializers.ValidationError({"new_password": ["Enter a new password."]})
+    try:
+        validate_password(new, user)  # no rules when SIMPLE_PASSWORDS=True
+    except DjangoValidationError as e:
+        raise serializers.ValidationError({"new_password": list(e.messages)})
+    user.set_password(new)
+    user.save(update_fields=["password"])
+    return Response({"token": make_token(user), "expires_in": TOKEN_MAX_AGE, "user": _user(user)})
