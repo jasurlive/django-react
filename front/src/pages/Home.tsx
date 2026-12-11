@@ -22,7 +22,7 @@ function greeting(): MessageKey {
 // by the server), recently changed records
 export default function Home() {
   const { t } = useLocale()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const navigate = useNavigate()
   const { data, loading, error, retry } = useDashboard()
   const [creating, setCreating] = useState(false)
@@ -42,7 +42,7 @@ export default function Home() {
           </h1>
           {data && <p className="ui-muted">{t('home.summary', { records: data.records, pages: data.pages })}</p>}
         </div>
-        {newPage}
+        {isAdmin && newPage}
       </header>
 
       {error && <ErrorState message={error} onRetry={retry} />}

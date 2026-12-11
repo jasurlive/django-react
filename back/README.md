@@ -7,7 +7,7 @@ backend/
 └── apps/            one folder per app: models, serializers, views, urls, admin
     ├── core/        shared: TimeStampedModel, /api/health/
     ├── pages/       the page builder: page tree, fields, records (see below)
-    ├── users/       CRUD with a ModelViewSet, `seed` command
+    ├── users/       CRUD over Django's own users (the login accounts), ModelViewSet
     ├── dashboard/   no models: totals for the home page
     └── visitors/    site visits, custom permission, polled by the Telegram bot, `prune_visits`
 ```
@@ -243,7 +243,6 @@ python manage.py makemigrations && python manage.py migrate
 ## Maintenance commands
 
 ```bash
-python manage.py seed                          # admin user from ADMIN_USERNAME / ADMIN_PASSWORD
 python manage.py prune_visits --days 30        # delete old visits already sent to Telegram
 ```
 

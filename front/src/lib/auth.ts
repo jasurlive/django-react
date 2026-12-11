@@ -7,9 +7,13 @@ export type User = {
   id: number
   username: string
   is_superuser: boolean
+  role: Role
   // only on GET /auth/me/: SIMPLE_PASSWORDS in back/.env
   password_rules?: { simple_passwords: boolean; password_min_length: number }
 }
+
+// admin: everything; manager: records only; member: sees everything, changes nothing (apps/accounts/roles.py)
+export type Role = 'admin' | 'manager' | 'member'
 
 type Session = { token: string; user: User } | null
 
@@ -65,5 +69,8 @@ const subscribe = (listener: () => void) => {
 export function useAuth() {
   const current = useSyncExternalStore(subscribe, () => session)
   const user = current?.user ?? null
-  return { user, token: current?.token ?? null, isAdmin: !!user?.is_superuser }
+  // a session saved before roles existed has no role: fall back to the superuser flag until /auth/me/ refreshes it
+  const role: Role = user?.role ?? (user?.is_superuser ? 'admin' : 'member')
+  // the buttons follow these; the server checks every write anyway
+  return { user, token: current?.token ?? null, role, isAdmin: role === 'admin', canEdit: role !== 'member' }
 }

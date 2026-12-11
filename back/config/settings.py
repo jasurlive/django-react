@@ -54,7 +54,7 @@ INSTALLED_APPS = [
     "apps.core",  # shared base model, /api/health/ (keep it)
     "apps.accounts",  # login: the superuser from .env, bearer tokens (every endpoint needs a login)
     "apps.pages",  # the page builder: a tree of pages, their fields and records (all rules live here)
-    "apps.users",  # CRUD with a ModelViewSet
+    "apps.users",  # CRUD with a ModelViewSet over Django's own users (the login accounts)
     "apps.dashboard",  # no models: numbers for the home page
     "apps.visitors",  # custom permission, polled by the Telegram bot
 ]
@@ -71,8 +71,9 @@ MIDDLEWARE = [
 ]
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.BearerTokenAuthentication"],
-    # logged in by default; open endpoints (health, visits, login, the bot) say AllowAny / HasBotKey themselves
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    # read: any login; write: admin, or manager where a view allows it (apps/accounts/roles.py)
+    # open endpoints (health, visits, login, the bot) say AllowAny / HasBotKey themselves
+    "DEFAULT_PERMISSION_CLASSES": ["apps.accounts.roles.RolePermission"],
 }
 
 ROOT_URLCONF = "config.urls"

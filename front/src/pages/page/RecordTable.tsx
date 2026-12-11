@@ -9,6 +9,7 @@ import { fileUrl, isImage } from "../../lib/files";
 import Modal from "../../shared/Modal";
 import { EmptyState, ErrorState, Skeleton } from "../../shared/States";
 import RecordForm from "./RecordForm";
+import { useAuth } from "../../lib/auth";
 
 // the records of one page: search, sort by any column, pages of 25, CSV. The server searches, sorts
 // (numbers as numbers), paginates and sends display-ready cells; this only draws them
@@ -20,6 +21,7 @@ export default function RecordTable({ page, onChanged }: { page: PageDetail; onC
   const q = useDeferredValue(search.trim());
   const { data, loading, error, retry } = useRecords(page.slug, { q, sort, page: pageNo });
   const [form, setForm] = useState<RecordRow | "new" | null>(null);
+  const { canEdit } = useAuth(); // members open records read-only
 
   const sortBy = (key: string) => {
     setSort((s) => (s === key ? `-${key}` : key));
@@ -48,9 +50,11 @@ export default function RecordTable({ page, onChanged }: { page: PageDetail; onC
         <a className="btn" href={exportHref} download title={t("page.export")} aria-label={t("page.export")}>
           <FiDownload /> <span className="btn-text">{t("page.export")}</span>
         </a>
-        <button type="button" className="btn btn-primary ui-toolbar-end" onClick={() => setForm("new")} aria-label={t("page.newRecord")}>
-          <FiPlus /> <span className="btn-text">{t("page.newRecord")}</span>
-        </button>
+        {canEdit && (
+          <button type="button" className="btn btn-primary ui-toolbar-end" onClick={() => setForm("new")} aria-label={t("page.newRecord")}>
+            <FiPlus /> <span className="btn-text">{t("page.newRecord")}</span>
+          </button>
+        )}
       </div>
 
       {loading && !data && <Skeleton rows={5} height="2.5rem" />}
@@ -102,9 +106,10 @@ export default function RecordTable({ page, onChanged }: { page: PageDetail; onC
         </div>
       )}
 
-      <Modal open={form !== null} onClose={() => setForm(null)} title={form === "new" ? page.title : t("page.editRecord")}>
+      <Modal open={form !== null} onClose={() => setForm(null)} title={form === "new" ? page.title : canEdit ? t("page.editRecord") : page.title}>
         {form && (
           <RecordForm
+            readOnly={!canEdit}
             slug={page.slug}
             fields={page.fields}
             record={form === "new" ? undefined : form}

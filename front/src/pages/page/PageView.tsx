@@ -14,6 +14,7 @@ import FieldList from "./FieldList";
 import PageForm from "./PageForm";
 import RecordTable from "./RecordTable";
 import { confirmDialog } from "../../lib/confirm";
+import { useAuth } from "../../lib/auth";
 
 // /p/<slug>: one user-made page. Breadcrumbs up the tree, its branches (sub-pages, add as many as you like),
 // then two tabs: Records (the data) and Fields (what each record holds)
@@ -23,6 +24,7 @@ export default function PageView() {
   const navigate = useNavigate();
   const { data: page, loading, error, status, retry } = usePage(slug);
   const action = useAction();
+  const { isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "fields" ? "fields" : "records";
   const [form, setForm] = useState<"edit" | "sub" | null>(null);
@@ -64,6 +66,7 @@ export default function PageView() {
           <div className="page-head pv-head">
             <span className="pv-icon"><PageIcon name={page.icon} /></span>
             <h1 className="page-title ui-grow">{page.title}</h1>
+            {isAdmin && (<>
             <button type="button" className="ui-icon-btn" aria-label={t("page.moveUp")} title={t("page.moveUp")} disabled={page.index === 0 || action.busy} onClick={() => move(-1)}>
               <FiArrowUp />
             </button>
@@ -76,6 +79,7 @@ export default function PageView() {
             <button type="button" className="ui-icon-btn is-danger" aria-label={t("page.delete")} title={t("page.delete")} onClick={remove}>
               <FiTrash2 />
             </button>
+            </>)}
           </div>
           {page.description && <p className="page-text pv-desc">{page.description}</p>}
           {action.error && <p className="ui-form-error">{action.error}</p>}
@@ -93,9 +97,11 @@ export default function PageView() {
                 )}
               </Link>
             ))}
-            <button type="button" className="pv-branch pv-branch-add" onClick={() => setForm("sub")}>
-              <FiPlus /> {t("page.newSub")}
-            </button>
+            {isAdmin && (
+              <button type="button" className="pv-branch pv-branch-add" onClick={() => setForm("sub")}>
+                <FiPlus /> {t("page.newSub")}
+              </button>
+            )}
           </div>
 
           <div className="ui-segmented pv-tabs">
@@ -111,9 +117,11 @@ export default function PageView() {
           {tab === "records" && page.fields.length === 0 && (
             <div className="ui-state">
               <p className="ui-state-title">{t("page.noFields")}</p>
-              <button type="button" className="btn btn-primary" onClick={() => setParams({ tab: "fields" }, { replace: true })}>
-                <FiPlus /> {t("page.addField")}
-              </button>
+              {isAdmin && (
+                <button type="button" className="btn btn-primary" onClick={() => setParams({ tab: "fields" }, { replace: true })}>
+                  <FiPlus /> {t("page.addField")}
+                </button>
+              )}
             </div>
           )}
           {tab === "records" && page.fields.length > 0 && <RecordTable key={page.slug} page={page} onChanged={retry} />}

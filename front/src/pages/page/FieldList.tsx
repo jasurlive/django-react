@@ -10,12 +10,14 @@ import Modal from "../../shared/Modal";
 import { EmptyState } from "../../shared/States";
 import FieldEditor from "./FieldEditor";
 import { confirmDialog } from "../../lib/confirm";
+import { useAuth } from "../../lib/auth";
 
 // the page's fields in form order: add, edit, move, delete. Deleting a field also removes its values
 // from every record (the server does it, see services.delete_field)
 export default function FieldList({ page }: { page: PageDetail }) {
   const { t } = useLocale();
   const action = useAction();
+  const { isAdmin } = useAuth(); // fields are page structure: admins only
   const [form, setForm] = useState<FieldDef | "new" | null>(null);
   const fields = page.fields;
 
@@ -34,11 +36,13 @@ export default function FieldList({ page }: { page: PageDetail }) {
 
   return (
     <>
-      <div className="ui-toolbar">
-        <button type="button" className="btn btn-primary ui-toolbar-end" onClick={() => setForm("new")}>
-          <FiPlus /> {t("page.addField")}
-        </button>
-      </div>
+      {isAdmin && (
+        <div className="ui-toolbar">
+          <button type="button" className="btn btn-primary ui-toolbar-end" onClick={() => setForm("new")}>
+            <FiPlus /> {t("page.addField")}
+          </button>
+        </div>
+      )}
 
       {action.error && <p className="ui-form-error">{action.error}</p>}
       {fields.length === 0 && <EmptyState title={t("page.noFields")} text={t("page.noFieldsHint")} />}
@@ -52,7 +56,7 @@ export default function FieldList({ page }: { page: PageDetail }) {
                 <span className="ui-muted"> {f.key}{f.reference_page_title && ` → ${f.reference_page_title}`}</span>
               </div>
               <span className="ui-badge">{t(`ftype.${f.type}` as MessageKey)}</span>
-              <div className="field-actions">
+              {isAdmin && <div className="field-actions">
                 <button type="button" className="ui-icon-btn" aria-label={t("page.moveUp")} disabled={i === 0 || action.busy} onClick={() => move(i, -1)}>
                   <FiArrowUp />
                 </button>
@@ -65,7 +69,7 @@ export default function FieldList({ page }: { page: PageDetail }) {
                 <button type="button" className="ui-icon-btn is-danger" aria-label={t("common.delete")} onClick={() => remove(f)}>
                   <FiTrash2 />
                 </button>
-              </div>
+              </div>}
             </li>
           ))}
         </ul>

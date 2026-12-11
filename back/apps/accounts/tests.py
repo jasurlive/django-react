@@ -4,6 +4,9 @@ from django.core.management import call_command
 from django.test import override_settings
 from rest_framework.test import APITestCase
 
+from .roles import set_role
+from .testing import LoggedInTestCase
+
 
 class LoginTests(APITestCase):
     def setUp(self):
@@ -91,3 +94,51 @@ class override_env:
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
+
+
+class RoleTests(LoggedInTestCase):
+    """member: reads only; manager: records only; admin: everything."""
+
+    def setUp(self):
+        self.page = self.client.post("/api/pages/", {"title": "Orders"}, format="json").data["slug"]
+        self.client.post(f"/api/pages/{self.page}/fields/", {"label": "Name", "type": "text"}, format="json")
+        self.rec = self.client.post(f"/api/pages/{self.page}/records/", {"data": {"name": "a"}}, format="json").data["id"]
+
+    def login_as(self, role):
+        user = get_user_model().objects.create_user(role, password="test-pass-123")
+        set_role(user, role)
+        self.client.force_authenticate(user)
+        return user
+
+    def writes(self):
+        return {
+            "record_add": self.client.post(f"/api/pages/{self.page}/records/", {"data": {"name": "b"}}, format="json").status_code,
+            "record_edit": self.client.put(f"/api/records/{self.rec}/", {"data": {"name": "c"}}, format="json").status_code,
+            "page_add": self.client.post("/api/pages/", {"title": "X"}, format="json").status_code,
+            "page_edit": self.client.patch(f"/api/pages/{self.page}/", {"title": "Y"}, format="json").status_code,
+            "user_add": self.client.post("/api/users/", {"username": "z", "password": "Zz-pass-9876"}, format="json").status_code,
+            "record_delete": self.client.delete(f"/api/records/{self.rec}/").status_code,
+        }
+
+    def test_member_reads_only(self):
+        self.login_as("member")
+        self.assertEqual(self.client.get(f"/api/pages/{self.page}/records/").status_code, 200)
+        self.assertEqual(self.client.get("/api/users/").status_code, 200)
+        self.assertEqual(set(self.writes().values()), {403})
+
+    def test_manager_changes_records_only(self):
+        self.login_as("manager")
+        self.assertEqual(self.writes(), {
+            "record_add": 201, "record_edit": 200, "page_add": 403, "page_edit": 403, "user_add": 403, "record_delete": 204,
+        })
+
+    def test_admin_does_everything(self):
+        self.assertEqual(self.writes(), {
+            "record_add": 201, "record_edit": 200, "page_add": 201, "page_edit": 200, "user_add": 201, "record_delete": 204,
+        })
+
+    def test_member_can_change_own_password(self):
+        self.login_as("member")
+        res = self.client.post("/api/auth/change-password/", {"old_password": "test-pass-123", "new_password": "New-pass-4567"}, format="json")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data["user"]["role"], "member")
