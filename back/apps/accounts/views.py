@@ -4,10 +4,11 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
+from .roles import role_of
 from .tokens import TOKEN_MAX_AGE, make_token
 
 
@@ -16,7 +17,7 @@ class LoginThrottle(AnonRateThrottle):
 
 
 def _user(user):
-    return {"id": user.pk, "username": user.get_username(), "is_superuser": user.is_superuser}
+    return {"id": user.pk, "username": user.get_username(), "is_superuser": user.is_superuser, "role": role_of(user)}
 
 
 def password_rules():
@@ -42,6 +43,7 @@ def me(request):
 
 
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])  # every role may change their own password
 @throttle_classes([LoginThrottle])
 def change_password(request):
     """{"old_password", "new_password"} -> a new token (the old ones stop working, other devices are signed out)."""

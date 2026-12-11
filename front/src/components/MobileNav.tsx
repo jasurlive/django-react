@@ -6,6 +6,7 @@ import { useLocale } from '../hooks/LOCAL/useLocale'
 import { useFlipMenu } from '../hooks/LOCAL/useFlipMenu'
 import { ancestorSlugs, currentSlug } from '../lib/pageTree'
 import PageIcon from '../shared/PageIcon'
+import { useAuth } from '../lib/auth'
 
 type Item = { href: string; label: string; icon: ReactNode }
 
@@ -15,12 +16,13 @@ export default function MobileNav() {
   const { t } = useLocale()
   const { pathname } = useLocation()
   const { data: pages } = usePages()
+  const { isAdmin } = useAuth()
 
   const roots: Item[] = (pages ?? [])
     .filter((p) => p.depth === 0)
     .map((p) => ({ href: `/p/${p.slug}`, label: p.title, icon: <PageIcon name={p.icon} /> }))
   const admin: Item[] = [
-    { href: '/builder', label: t('menu.builder'), icon: <FiEdit /> },
+    ...(isAdmin ? [{ href: '/builder', label: t('menu.builder'), icon: <FiEdit /> }] : []),
     { href: '/users', label: t('menu.users'), icon: <FiUsers /> },
   ]
   const flipItems = [...roots, ...admin]

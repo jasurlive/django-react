@@ -8,10 +8,11 @@ import { confirmDialog } from "../../lib/confirm";
 
 // add or edit one record. The form is drawn from the page's fields; the server validates the values
 // and answers {"data": {"<key>": ["message"]}}, shown under each input
-export default function RecordForm({ slug, fields, record, onSaved, onCancel }: {
+export default function RecordForm({ slug, fields, record, readOnly = false, onSaved, onCancel }: {
   slug: string;
   fields: FieldDef[];
   record?: RecordRow;
+  readOnly?: boolean; // members: look, don't change
   onSaved: () => void;
   onCancel: () => void;
 }) {
@@ -51,7 +52,7 @@ export default function RecordForm({ slug, fields, record, onSaved, onCancel }: 
 
   return (
     <form className="ui-form record-form" onSubmit={submit} noValidate>
-      <div className="record-grid">
+      <fieldset className="record-grid" disabled={readOnly}>
         {fields.map((field) => {
           const id = `f-${field.key}`;
           const fieldErrors = errors[field.key];
@@ -74,19 +75,21 @@ export default function RecordForm({ slug, fields, record, onSaved, onCancel }: 
             </div>
           );
         })}
-      </div>
+      </fieldset>
 
       {error && <p className="ui-form-error">{error}</p>}
       <div className="ui-form-actions">
-        {record && (
+        {record && !readOnly && (
           <button type="button" className="btn btn-danger record-delete" onClick={remove} disabled={busy}>
             <FiTrash2 /> {t("common.delete")}
           </button>
         )}
-        <button type="button" className="btn" onClick={onCancel}>{t("common.cancel")}</button>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? t("common.saving") : t("common.save")}
-        </button>
+        <button type="button" className="btn" onClick={onCancel}>{t(readOnly ? "common.close" : "common.cancel")}</button>
+        {!readOnly && (
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? t("common.saving") : t("common.save")}
+          </button>
+        )}
       </div>
     </form>
   );

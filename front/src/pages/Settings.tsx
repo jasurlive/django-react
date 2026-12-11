@@ -123,7 +123,7 @@ export default function Settings() {
   const { theme, setTheme, themes } = useTheme();
   const { fullscreen, toggleFullscreen, supported } = useFullscreen();
   const { locale, setLocale, t } = useLocale();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const navigate = useNavigate();
 
   const groups = [
@@ -164,7 +164,7 @@ export default function Settings() {
           <span className="settings-switch-icon"><FiUser /></span>
           <span className="ui-grow">
             <strong>{user?.username ?? "—"}</strong>
-            <small className="ui-hint"> · {t("account.signedIn")}</small>
+            <small className="ui-hint"> · {t(`users.${role}`)}</small>
           </span>
           <button type="button" className="btn btn-sm" onClick={() => { clearSession(); navigate("/login"); }}>
             <FiLogOut /> {t("account.logout")}

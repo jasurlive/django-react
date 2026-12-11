@@ -55,6 +55,7 @@ def _int(value, default, low, high):
 
 
 class PageViewSet(viewsets.ModelViewSet):
+    manager_actions = {"records"}  # adding records; the page structure stays admin-only
     queryset = Page.objects.all()
     serializer_class = PageSerializer
     lookup_field = "slug"
@@ -198,6 +199,7 @@ class FieldViewSet(mixins.RetrieveModelMixin, mixins.UpdateModelMixin, mixins.De
     queryset = Field.objects.select_related("page", "reference_page")
     serializer_class = FieldSerializer
     http_method_names = ["get", "post", "patch", "delete"]  # post: only the upload action (no create route here)
+    manager_actions = {"upload"}  # files for record values
 
     def perform_destroy(self, instance):
         services.delete_field(instance)
@@ -240,6 +242,7 @@ def upload_file(request, pk):
 
 
 class RecordViewSet(viewsets.ViewSet):
+    manager_actions = {"update", "destroy"}
     def _get(self, pk):
         return get_object_or_404(Record.objects.select_related("page"), pk=pk)
 

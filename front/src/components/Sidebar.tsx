@@ -10,12 +10,14 @@ import PageIcon from '../shared/PageIcon'
 import Modal from '../shared/Modal'
 import PageForm from '../pages/page/PageForm'
 import { ancestorSlugs, currentSlug, groupByCategory } from '../lib/pageTree'
+import { useAuth } from '../lib/auth'
 
 // desktop: fixed left sidebar (collapsible with ` or Space); phones get MobileNav instead
 export default function Sidebar() {
   const { t } = useLocale()
   const { toggleTheme } = useTheme()
   const { data: pages } = usePages()
+  const { isAdmin } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
@@ -123,7 +125,7 @@ export default function Sidebar() {
                   above.has(page.slug),
                 ),
               )}
-              {i === categories.length - 1 && newPage}
+              {isAdmin && i === categories.length - 1 && newPage}
             </>,
           ),
         )}
@@ -134,7 +136,7 @@ export default function Sidebar() {
           2,
           /^\/(builder|users)/.test(location.pathname),
           <>
-            {link('/builder', t('menu.builder'), <FiEdit />)}
+            {isAdmin && link('/builder', t('menu.builder'), <FiEdit />)}
             {link('/users', t('menu.users'), <FiUsers />)}
           </>,
         )}

@@ -18,7 +18,7 @@ back/     Django + DRF
   config/          settings, urls
   apps/accounts    login (superuser from .env), tokens, change password
   apps/pages       page builder: pages, fields, records
-  apps/users       demo CRUD (ModelViewSet)
+  apps/users       login accounts CRUD (ModelViewSet over Django users)
   apps/dashboard   home page numbers
   apps/visitors    visits, read by the Telegram bot
   apps/core        health
@@ -61,7 +61,6 @@ python -m venv .venv && .venv/Scripts/activate        # macOS/Linux: source .ven
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py ensure_superuser                      # login from SUPERUSER_* in .env
-python manage.py seed                                  # optional demo data
 python manage.py runserver                             # http://localhost:BACKEND_PORT
 
 cd ../front

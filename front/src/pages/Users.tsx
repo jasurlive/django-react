@@ -8,10 +8,13 @@ import { api } from "../lib/api";
 import Modal from "../shared/Modal";
 import { EmptyState, ErrorState, Skeleton } from "../shared/States";
 import { confirmDialog } from "../lib/confirm";
+import { useAuth, type Role } from "../lib/auth";
+import { formatDate } from "../lib/format";
 
-// users manager: search, add, edit, delete. data: /api/users/
+// users manager: the real login accounts (Django users). search for everyone; add, edit, delete for admins. data: /api/users/
 export default function Users() {
   const { t } = useLocale();
+  const { user: me, isAdmin } = useAuth();
   const [search, setSearch] = useState("");
   const q = useDeferredValue(search.trim());
   const { data: users, loading, error, retry } = useGetUsers(q);
@@ -43,9 +46,11 @@ export default function Users() {
             aria-label={t("common.search")}
           />
         </label>
-        <button type="button" className="btn btn-primary ui-toolbar-end" onClick={() => setForm("new")}>
-          <FiPlus /> {t("users.new")}
-        </button>
+        {isAdmin && (
+          <button type="button" className="btn btn-primary ui-toolbar-end" onClick={() => setForm("new")}>
+            <FiPlus /> {t("users.new")}
+          </button>
+        )}
       </div>
 
       {action.error && <p className="ui-form-error">{action.error}</p>}
@@ -56,24 +61,30 @@ export default function Users() {
       {users && users.length > 0 && (
         <ul className="users-list">
           {users.map((u) => (
-            <li key={u.id} className="users-row">
+            <li key={u.id} className={`users-row ${u.is_active ? "" : "is-inactive"}`}>
               <span className="ui-avatar">{u.initials}</span>
               <div className="users-name">
                 <strong>{u.full_name}</strong>
                 <span className="ui-muted">@{u.username}</span>
               </div>
-              <span className="users-age ui-muted">{u.age}</span>
-              <span className={`ui-badge ${u.is_manager ? "" : "is-muted"}`}>
-                {t(u.is_manager ? "users.manager" : "users.member")}
+              <span className="users-seen ui-muted" title={t("users.lastLogin")}>
+                {u.last_login ? formatDate(u.last_login) : t("users.never")}
               </span>
-              <div className="users-actions">
-                <button type="button" className="ui-icon-btn" aria-label={t("common.edit")} onClick={() => setForm(u)}>
-                  <FiEdit2 />
-                </button>
-                <button type="button" className="ui-icon-btn is-danger" aria-label={t("common.delete")} onClick={() => remove(u)}>
-                  <FiTrash2 />
-                </button>
-              </div>
+              <span className={`ui-badge ${u.is_active && u.role !== "member" ? "" : "is-muted"}`}>
+                {t(u.is_active ? `users.${u.role}` : "users.inactive")}
+              </span>
+              {isAdmin && (
+                <div className="users-actions">
+                  <button type="button" className="ui-icon-btn" aria-label={t("common.edit")} onClick={() => setForm(u)}>
+                    <FiEdit2 />
+                  </button>
+                  {u.id !== me?.id && (
+                    <button type="button" className="ui-icon-btn is-danger" aria-label={t("common.delete")} onClick={() => remove(u)}>
+                      <FiTrash2 />
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -83,6 +94,7 @@ export default function Users() {
         {form && (
           <UserForm
             user={form === "new" ? undefined : form}
+            isSelf={form !== "new" && form.id === me?.id}
             onCancel={() => setForm(null)}
             onSaved={() => {
               setForm(null);
@@ -95,15 +107,18 @@ export default function Users() {
   );
 }
 
-function UserForm({ user, onSaved, onCancel }: { user?: User; onSaved: () => void; onCancel: () => void }) {
+const ROLES: Role[] = ["member", "manager", "admin"];
+
+function UserForm({ user, isSelf, onSaved, onCancel }: { user?: User; isSelf: boolean; onSaved: () => void; onCancel: () => void }) {
   const { t } = useLocale();
   const save = useAction();
   const [data, setData] = useState({
     username: user?.username ?? "",
-    firstname: user?.firstname ?? "",
-    surname: user?.surname ?? "",
-    age: user?.age ?? 18,
-    is_manager: user?.is_manager ?? false,
+    first_name: user?.first_name ?? "",
+    last_name: user?.last_name ?? "",
+    email: user?.email ?? "",
+    role: user?.role ?? ("member" as Role),
+    is_active: user?.is_active ?? true,
     password: "",
   });
   const set = (patch: Partial<typeof data>) => setData((d) => ({ ...d, ...patch }));
@@ -118,12 +133,12 @@ function UserForm({ user, onSaved, onCancel }: { user?: User; onSaved: () => voi
     <form className="ui-form" onSubmit={submit}>
       <div className="ui-form-row">
         <label className="ui-field">
-          <span>{t("users.firstname")}</span>
-          <input className="ui-control" value={data.firstname} onChange={(e) => set({ firstname: e.target.value })} required maxLength={15} autoFocus />
+          <span>{t("users.firstName")}</span>
+          <input className="ui-control" value={data.first_name} onChange={(e) => set({ first_name: e.target.value })} maxLength={150} autoFocus />
         </label>
         <label className="ui-field">
-          <span>{t("users.surname")}</span>
-          <input className="ui-control" value={data.surname} onChange={(e) => set({ surname: e.target.value })} required maxLength={15} />
+          <span>{t("users.lastName")}</span>
+          <input className="ui-control" value={data.last_name} onChange={(e) => set({ last_name: e.target.value })} maxLength={150} />
         </label>
       </div>
       <div className="ui-form-row">
@@ -134,22 +149,20 @@ function UserForm({ user, onSaved, onCancel }: { user?: User; onSaved: () => voi
             value={data.username}
             onChange={(e) => set({ username: e.target.value })}
             required
-            maxLength={15}
+            maxLength={150}
             autoCapitalize="none"
             autoComplete="off"
           />
         </label>
         <label className="ui-field">
-          <span>{t("users.age")}</span>
+          <span>{t("users.email")}</span>
           <input
             className="ui-control"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={150}
-            value={data.age}
-            onChange={(e) => set({ age: Number(e.target.value) })}
-            required
+            type="email"
+            value={data.email}
+            onChange={(e) => set({ email: e.target.value })}
+            autoCapitalize="none"
+            autoComplete="off"
           />
         </label>
       </div>
@@ -165,10 +178,24 @@ function UserForm({ user, onSaved, onCancel }: { user?: User; onSaved: () => voi
           autoComplete="new-password"
         />
       </label>
-      <label className="ui-check">
-        <input type="checkbox" checked={data.is_manager} onChange={(e) => set({ is_manager: e.target.checked })} />
-        {t("users.manager")}
-      </label>
+      {/* can't lock yourself out: the server refuses it too */}
+      <div className="ui-field">
+        <span>{t("users.role")}</span>
+        <div className="ui-segmented">
+          {ROLES.map((r) => (
+            <button key={r} type="button" aria-pressed={data.role === r} disabled={isSelf} onClick={() => set({ role: r })}>
+              {t(`users.${r}`)}
+            </button>
+          ))}
+        </div>
+        <span className="ui-hint">{t(`users.${data.role}Hint`)}</span>
+      </div>
+      <div className="ui-form-row">
+        <label className="ui-check">
+          <input type="checkbox" checked={data.is_active} disabled={isSelf} onChange={(e) => set({ is_active: e.target.checked })} />
+          {t("users.active")}
+        </label>
+      </div>
       {save.error && <p className="ui-form-error">{save.error}</p>}
       <div className="ui-form-actions">
         <button type="button" className="btn" onClick={onCancel}>{t("common.cancel")}</button>

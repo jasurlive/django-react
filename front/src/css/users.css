@@ -44,10 +44,14 @@
   font-size: 0.8rem;
 }
 
-.users-age {
-  width: 2.5rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.users-seen {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.users-row.is-inactive .users-name {
+  opacity: 0.55;
 }
 
 .users-actions {
@@ -61,7 +65,7 @@
     padding-left: 0.75rem;
   }
 
-  .users-age {
+  .users-seen {
     display: none;
   }
 }

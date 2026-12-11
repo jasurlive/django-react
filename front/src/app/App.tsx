@@ -27,6 +27,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 // pages people build in the browser live at /p/<slug> (any depth: the tree is data, not routes).
 // a fixed screen: create it in pages/, add a <Route> here and a link in components/Sidebar.tsx + MobileNav.tsx
+// the builder changes page structure: admins only (the server refuses the writes anyway)
+function AdminOnly({ children }: { children: ReactNode }) {
+  const { isAdmin } = useAuth()
+  return isAdmin ? children : <Navigate to="/" replace />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -43,7 +49,7 @@ export default function App() {
         >
           <Route index element={<Home />} />
           <Route path="p/:slug" element={<PageView />} />
-          <Route path="builder" element={<Builder />} />
+          <Route path="builder" element={<AdminOnly><Builder /></AdminOnly>} />
           <Route path="users" element={<Users />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

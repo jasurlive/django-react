@@ -1,12 +1,12 @@
 # CASE: an app with no models of its own. it reads the other apps and returns numbers
 #   GET /api/dashboard/
 # the response is "ready to draw": branch totals are added up here, so React does no math on it
+from django.contrib.auth import get_user_model
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.pages.models import Record
 from apps.pages.tree import Tree, record_counts
-from apps.users.models import Users
 
 
 class DashboardView(APIView):  # APIView: you write get/post yourself, no serializer needed
@@ -25,7 +25,7 @@ class DashboardView(APIView):  # APIView: you write get/post yourself, no serial
         return Response({
             "pages": len(tree.rows),
             "records": sum(counts.values()),
-            "users": Users.objects.count(),
+            "users": get_user_model().objects.count(),
             "roots": roots,
             "recent": [
                 {"id": r.pk, "title": r.title or f"#{r.number}", "page": {"slug": r.page.slug, "title": r.page.title}, "updated": r.updated}
